@@ -9,9 +9,11 @@
 | 应用 | `com.carweb.tvb`，Manifest / BuildConfig 为 **6.24 / 34** |
 | R2 主通道 | `car-browser/car-browser-6.24.apk`，**776,038 bytes** |
 | 已发布 / 已安装 APK SHA-256 | `b0bdc8648cb117a17df2b90f2c2b7c59ac4207edc73d6120184666ab396f8bb6` |
-| R2 回读 | 待发布后回读核对（同 SHA / 776,038 B） |
-| GitHub 兜底 | `v6.24`，待发布后回读核对（同 SHA / 776,038 B） |
+| R2 回读 | `latest.json` 与 `history/6.24.json` 均为 6.24/34；完整下载为 776,038 B，SHA 与最终安装包一致。R2 `publishedAt` 为 `2026-12-07T07:41:14Z`。 |
+| GitHub 兜底 | `v6.24` 于 `2026-12-07T07:41:22Z` 发布（指向提交 `da579bf9417886ae47ab80fa6b39a3905b461eb1`）；资产摘要与本地包一致，完整下载亦为 776,038 B / 同 SHA。 |
 | 证据归档 | [6.24 清单](smoke/v624/ux-b0bdc864/manifest.json)，19 个逐文件 SHA/大小记录（含 8 张 2880×1620 原生画面及 3 批验收 JSON） |
+
+源码、原生验收及证据提交为 `da579bf9417886ae47ab80fa6b39a3905b461eb1`，已推送至 `main`；GitHub `v6.24` 标签指向本轮构建提交。
 
 ## 6.24：触屏手感、前端质感与 5 项高频体验升级
 
