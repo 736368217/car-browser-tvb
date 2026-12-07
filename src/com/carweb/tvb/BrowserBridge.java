@@ -98,6 +98,13 @@ public class BrowserBridge {
         main.post(() -> activity.editFavoriteFromHome(url));
     }
 
+    /** 首页「+ 添加网站」：弹出原生添加对话框（只有本地首屏能调） */
+    @JavascriptInterface
+    public void addFavorite() {
+        if (!isHome) return;
+        main.post(() -> activity.addFavoriteFromHome());
+    }
+
     @JavascriptInterface
     public void unfavorite(String url) {
         if (!isHome || !SiteStore.isHttpUrl(url)) return;

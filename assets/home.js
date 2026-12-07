@@ -249,20 +249,10 @@
 
   function applyLayout() {
     var W = document.documentElement.clientWidth || window.innerWidth || 960;
-    var H = document.documentElement.clientHeight || window.innerHeight || 540;
-
-    // 七列快捷网格：格子按屏宽算（车机 2880 上是 302px），左右只留 6.5% 边距。
-    // 原来 8vw + 2.6vw 间距只用了 72% 宽度，两侧空 14%，图标看着又小又散。
+    // 样式尺寸保持纯 vw（避免首帧闪跳和跨密度误差），这里仅同步记录布局数值供接口查询
     var cell = Math.round(W * 0.105);
     var gap = Math.round(W * 0.022);
     var cols = 7;
-
-    var root = document.documentElement.style;
-    root.setProperty('--cell', cell + 'px');
-    root.setProperty('--gap', gap + 'px');
-    root.setProperty('--search-font', Math.round(W * 0.018) + 'px');
-    root.setProperty('--search-h', Math.round(W * 0.044) + 'px');
-    root.setProperty('--search-w', Math.round(W * 0.56) + 'px');
 
     S.layout = { cell: cell, gap: gap, cols: cols };
     return S.layout;
@@ -387,7 +377,10 @@
     var minus = document.createElement('span');
     minus.className = 'minus';
     minus.setAttribute('aria-label', '删除收藏：' + nameFor(url));
-    minus.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg>';
+    minus.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg>';
+    minus.addEventListener('touchstart', function (e) {
+      e.stopPropagation();
+    }, { passive: true });
     minus.addEventListener('click', function (e) {
       e.preventDefault();
       e.stopPropagation();
@@ -395,6 +388,7 @@
       var idx = S.favorites.indexOf(normalize(url));
       if (idx >= 0) S.favorites.splice(idx, 1);
       renderAll();
+      if (!S.favorites.length) exitEdit();
     });
 
     a.appendChild(icon);
@@ -435,8 +429,8 @@
     var grid = document.getElementById('fav-grid');
     if (grid) grid.classList.add('editing');
     setCardsHref(false);
-    var done = document.getElementById('edit-done');
-    if (done) done.hidden = false;
+    var bar = document.getElementById('edit-bar');
+    if (bar) bar.hidden = false;
   }
 
   function exitEdit() {
@@ -445,24 +439,23 @@
     var grid = document.getElementById('fav-grid');
     if (grid) grid.classList.remove('editing');
     setCardsHref(true);
-    var done = document.getElementById('edit-done');
-    if (done) done.hidden = true;
+    var bar = document.getElementById('edit-bar');
+    if (bar) bar.hidden = true;
     renderAll();
   }
   /* ------------------------------------------------------ 触摸长按 -- */
   /*
-   * 卡片手势：长按拿起 → 拖动排序；拿起后不动、直接松手 → 弹菜单。
-   *
-   * 上游只有遥控器的 kb-longpress，触摸屏根本没有"长按"这回事；
-   * 而排序如果做成菜单里的「上移/下移」按钮，一次只能挪一格，很笨。
-   * 这里做成跟手机桌面一样的直接拖拽：拿起来、拖到位置、松手即生效。
+   * 卡片手势：长按进入编辑并拿起 → 拖动实时换位（补偿网格偏移，跟手不跳）；
+   * 已在编辑模式时：按住拖动立即排序，轻点卡片直接编辑名称/网址，点空白处或「完成」退出。
    */
-  var TOUCH_LONG_MS = 450;
+  var TOUCH_LONG_MS = 420;
+  var DRAG_THRESHOLD_PX = 10;
 
   function bindTouchLongPress(el, url, kind) {
     var timer = null;
     var lifted = false;
     var dragged = false;
+    var startedInEdit = false;
     var sx = 0;
     var sy = 0;
 
@@ -489,19 +482,21 @@
 
     el.addEventListener('touchstart', function (e) {
       if (e.touches && e.touches.length > 1) return;
+      if (e.target && e.target.closest && e.target.closest('.minus')) return;
       var t = e.touches[0];
       sx = t.clientX;
       sy = t.clientY;
       dragged = false;
       clearTimer();
 
-      // 已经在编辑模式：按下就能直接拖，不用再长按一次（iOS 整理图标就是这个手感）
+      // 已经在编辑模式：按下等待移动即拖，若未拖动则松手进入站点编辑
       if (editMode && kind === 'fav') {
+        startedInEdit = true;
         lifted = true;
-        el.classList.add('dragging');
         return;
       }
 
+      startedInEdit = false;
       lifted = false;
       timer = setTimeout(function () {
         timer = null;
@@ -509,6 +504,7 @@
         enterEdit();
         lifted = true;
         el.classList.add('dragging');
+        el.style.transform = 'scale(1.06)';
         try { if (navigator.vibrate) navigator.vibrate(15); } catch (err) { /* ignore */ }
       }, TOUCH_LONG_MS);
     }, { passive: true });
@@ -516,26 +512,42 @@
     el.addEventListener('touchmove', function (e) {
       if (!e.touches || !e.touches.length) return;
       var t = e.touches[0];
+      var dx = t.clientX - sx;
+      var dy = t.clientY - sy;
 
       if (!lifted) {
-        if (Math.abs(t.clientX - sx) > 10 || Math.abs(t.clientY - sy) > 10) {
+        if (Math.abs(dx) > DRAG_THRESHOLD_PX || Math.abs(dy) > DRAG_THRESHOLD_PX) {
           clearTimer();      // 手指移动 = 想滚动，不是长按
         }
         return;
       }
 
-      // 已拿起：进入拖拽
+      if (!dragged) {
+        if (Math.abs(dx) <= DRAG_THRESHOLD_PX && Math.abs(dy) <= DRAG_THRESHOLD_PX) return;
+        dragged = true;
+        el.classList.add('dragging');
+      }
+
+      // 已进入拖拽：.site.dragging 带 pointer-events:none，elementFromPoint 才能准确命到下方卡片
       e.preventDefault();
-      dragged = true;
-      el.style.transform = 'translate(' + (t.clientX - sx) + 'px,' + (t.clientY - sy) + 'px) scale(1.06)';
-      el.style.zIndex = '10';
+      el.style.transform = 'translate3d(' + (t.clientX - sx) + 'px,' + (t.clientY - sy) + 'px,0) scale(1.06)';
+      el.style.zIndex = '20';
 
       var under = document.elementFromPoint(t.clientX, t.clientY);
       var over = under && under.closest ? under.closest('.site') : null;
       if (over && over !== el && over.parentNode === el.parentNode && over.dataset.kind === 'fav') {
         var r = over.getBoundingClientRect();
         var before = t.clientX < r.left + r.width / 2;
-        el.parentNode.insertBefore(el, before ? over : over.nextSibling);
+        var targetRef = before ? over : over.nextSibling;
+        if (targetRef !== el && targetRef !== el.nextSibling) {
+          // DOM 换位会改变 el 在网格中的基准坐标，同步补偿 sx/sy 防止卡片瞬间跳离手指
+          var prevRect = el.getBoundingClientRect();
+          el.parentNode.insertBefore(el, targetRef);
+          var nextRect = el.getBoundingClientRect();
+          sx += (nextRect.left - prevRect.left);
+          sy += (nextRect.top - prevRect.top);
+          el.style.transform = 'translate3d(' + (t.clientX - sx) + 'px,' + (t.clientY - sy) + 'px,0) scale(1.06)';
+        }
       }
     }, { passive: false });
 
@@ -553,9 +565,12 @@
         firedClick = true;          // 吃掉这次 click，别顺手把站点打开
         renderAll();
       } else {
-        // 拿起但没拖：已经进入编辑模式，松手即可
         drop();
         firedClick = true;
+        // 已处于编辑模式时轻点卡片（未拖动）→ 直接编辑名称/网址
+        if (startedInEdit && editMode && kind === 'fav') {
+          native('editFavorite', url);
+        }
       }
     }, { passive: true });
 
@@ -588,6 +603,36 @@
     + '<path d="m6 9 6 6 6-6"></path></svg>';
   var SVG_LESS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
     + '<path d="m18 15-6-6-6 6"></path></svg>';
+  var SVG_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    + '<path d="M5 12h14"></path><path d="M12 5v14"></path></svg>';
+
+  function makeAddButton() {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'site add-site';
+    b.dataset.add = '1';
+    b.setAttribute('aria-label', '添加网站');
+
+    var icon = document.createElement('span');
+    icon.className = 'icon plain';
+    icon.innerHTML = SVG_PLUS;
+
+    var name = document.createElement('span');
+    name.className = 'name';
+    name.textContent = '添加网站';
+
+    b.appendChild(icon);
+    b.appendChild(name);
+
+    b.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (editMode) exitEdit();
+      if (window.kbHost && typeof window.kbHost.addFavorite === 'function') {
+        try { window.kbHost.addFavorite(); } catch (err) { /* ignore */ }
+      }
+    });
+    return b;
+  }
 
   function makeMoreButton(expanded) {
     var b = document.createElement('button');
@@ -624,18 +669,29 @@
 
     favGrid.textContent = '';
     favEmpty.hidden = list.length > 0;
-    if (!list.length) return;
+    if (!list.length) {
+      favGrid.appendChild(makeAddButton());
+      return;
+    }
 
-    // 两行放得下就不折叠（7 列 × 2 行 = 14 个）；超过 14 个才收进「更多」
-    var needMore = list.length > cols * 2;
-    var shown = (!needMore || S.expanded) ? list : list.slice(0, Math.max(1, cols * 2 - 1));
+    // 两行（14 格）刚好放 13 个常用站 + 1 个「添加网站」；
+    // 超过 13 个时折叠：首屏固定留出「添加网站」+「更多」，保证随时一键添加
+    var maxTwoRows = cols * 2;
+    var needMore = list.length > maxTwoRows - 1;
+    var shown = (!needMore || S.expanded)
+      ? list
+      : list.slice(0, Math.max(1, maxTwoRows - 2));
 
     for (var i = 0; i < shown.length; i++) {
       var card = makeCard(shown[i], 'fav');
       if (i === S.moving) card.classList.add('moving');
       favGrid.appendChild(card);
     }
+    if (list.length < 60) {
+      favGrid.appendChild(makeAddButton());
+    }
     if (needMore) favGrid.appendChild(makeMoreButton(S.expanded));
+    if (editMode) setCardsHref(false);
   }
 
   function renderRecent() {
@@ -837,8 +893,13 @@
     openMenu(card.dataset.url, card.dataset.kind || 'recent');
   }, true);
 
-  // 返回键：移动中就结束移动，菜单开着就关菜单，别让它一路退到关标签页
+  // 返回键：编辑/移动中就结束，菜单开着就关菜单，别让它一路退到关标签页
   document.addEventListener('kb-back', function (e) {
+    if (editMode) {
+      e.preventDefault();
+      exitEdit();
+      return;
+    }
     if (movingNow()) {
       e.preventDefault();
       endMove();                                // 位置已经生效，不回滚
@@ -940,24 +1001,6 @@
 
   /* -------------------------------------------------------------- 启动 -- */
 
-  function focusSearch() {
-    var tries = 0;
-    var timer = setInterval(function () {
-      var c = window.__kb;
-      if (c && typeof c.refresh === 'function' && typeof c.selectAt === 'function') {
-        clearInterval(timer);
-        try {
-          var list = c.refresh();
-          for (var i = 0; i < list.length; i++) {
-            if (list[i].el === input) { c.selectAt(i); return; }
-          }
-        } catch (e) { /* ignore */ }
-      } else if (++tries > 40) {
-        clearInterval(timer);
-      }
-    }, 100);
-  }
-
   function onResize() {
     var before = S.layout.cols;
     applyLayout();
@@ -969,7 +1012,13 @@
   var doneBtn = document.getElementById('edit-done');
   if (doneBtn) doneBtn.addEventListener('click', exitEdit);
 
+  // 编辑模式下点空白处也能退出，不必每次伸手到顶部点「完成」
+  document.addEventListener('click', function (e) {
+    if (!editMode) return;
+    if (e.target && e.target.closest && (e.target.closest('.site') || e.target.closest('#edit-bar'))) return;
+    exitEdit();
+  });
+
   applyLayout();
   renderAll();
-  focusSearch();
 })();

@@ -1,0 +1,100 @@
+{
+  "apkSha256": "b0bdc8648cb117a17df2b90f2c2b7c59ac4207edc73d6120184666ab396f8bb6",
+  "files": [
+    {
+      "path": "display.txt",
+      "bytes": 628,
+      "sha256": "43a81d8bf78c18c4ce65f58b8786c392357d03840f799cb2db34a9bd43e5b386"
+    },
+    {
+      "path": "motion-disabled/crash.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "motion-disabled/motion.json",
+      "bytes": 92085,
+      "sha256": "13767ad730c999c8b89657d7db45172d4a214c5366a0728aff959874e48235c7"
+    },
+    {
+      "path": "motion-disabled/result.json",
+      "bytes": 621,
+      "sha256": "804ad359378c44ce6a000518754cb754d01f173c314cb0f8c7ccc101cdb23857"
+    },
+    {
+      "path": "motion-enabled/crash.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "motion-enabled/motion.json",
+      "bytes": 91812,
+      "sha256": "fa2b22af6be1f1d245c496c0e76d531fa20ddce8ec0d63e2d2f4c65a92bf5303"
+    },
+    {
+      "path": "motion-enabled/result.json",
+      "bytes": 603,
+      "sha256": "c1f44fe8e773edac2202ce735a7c1e5bcd17164b9f318020ed5164bf842f2b13"
+    },
+    {
+      "path": "pages-624/00-home-toolbar.png",
+      "bytes": 760674,
+      "sha256": "ffcd74072daf2ce2e0b3fa104a98aaa7f0a585eee4f8791bbd213f4d94926b8d"
+    },
+    {
+      "path": "pages-624/02-address-suggest.png",
+      "bytes": 467149,
+      "sha256": "f2d8bac84ed86f9c465a4df37bc093f3c39c5e6c923ec848ee69a4bc600cc479"
+    },
+    {
+      "path": "pages-624/07-home-add-dialog.png",
+      "bytes": 324744,
+      "sha256": "43752522c5b8ea35fa92f338081920491f88d8cc42a10cba0e66df9c4b3c27d1"
+    },
+    {
+      "path": "pages-624/09-menu-page-one.png",
+      "bytes": 428718,
+      "sha256": "52e7bd725aadd8f73f23372bf019a5b4e6ddf3e0b45b8c4934df794f24f03afc"
+    },
+    {
+      "path": "pages-624/10-menu-page-two.png",
+      "bytes": 449569,
+      "sha256": "0fb5f5ac4af1cb9443f071fd48824676ff84c4334428c14217102a6fe6b38699"
+    },
+    {
+      "path": "pages-624/13-web-article-open.png",
+      "bytes": 61724,
+      "sha256": "2fe20891ae50fab947d8ab7fb0338c71c8ec3f3d4b9012d5c3af1bfd2efae8a4"
+    },
+    {
+      "path": "pages-624/21-fullscreen.png",
+      "bytes": 788739,
+      "sha256": "9a904fe19867fa9c5ea59ee5654bac169eac2ad4f2a7fda7801202f9b9063ca5"
+    },
+    {
+      "path": "pages-624/24-settings.png",
+      "bytes": 142994,
+      "sha256": "24e122af55ba13060c3ba58c508777e2b80b559a5778ad053b825881a4a7ab7b"
+    },
+    {
+      "path": "pages-624/crash.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "pages-624/icons.json",
+      "bytes": 3131,
+      "sha256": "642301f97cecc759e6a5b73870349d4898af1ccb1c41665251f1924d60b2d835"
+    },
+    {
+      "path": "pages-624/result.json",
+      "bytes": 8903,
+      "sha256": "448cf6daf0903e62c5bd4a4cd495bedc217412b2fec601439d9e7a6835dff969"
+    },
+    {
+      "path": "summary.json",
+      "bytes": 304,
+      "sha256": "32774189e5d78459079a48e263a73ad1fa8abdcd016e638a5abd52da639e7284"
+    }
+  ]
+}

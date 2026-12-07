@@ -2,20 +2,40 @@
 
 当前用法、构建与发布步骤见 [README.md](README.md)。本文件只记录版本身份、已验证范围和仍未验证的边界；旧版本的通过数不能累加为当前版全量通过。
 
-## 当前发布身份（2026-11-21 UTC 核对）
+## 当前发布身份（2026-12-07 UTC 核对）
 
 | 项 | 结果 |
 |---|---|
-| 应用 | `com.carweb.tvb`，Manifest / BuildConfig 为 **6.23 / 33** |
-| R2 主通道 | `car-browser/car-browser-6.23.apk`，**763,750 bytes** |
-| 已发布 / 已安装 APK SHA-256 | `db287ece7d62307d2aef58c4640ca8d8b8e2aeb67adc201b07d97a134b83055f` |
-| R2 回读 | `latest.json` 与 `history/6.23.json` 均为 6.23/33；完整下载为 763,750 B，SHA 与最终安装包一致。R2 `publishedAt` 为 `2026-11-20T17:36:47Z`。 |
-| GitHub 兜底 | `v6.23` 于 `2026-11-20T17:32:02Z` 发布；资产摘要与本地包一致，完整下载亦为 763,750 B / 同 SHA。 |
-| 证据归档 | [6.23 清单](smoke/v623/motion-db287ece/manifest.json)，160 个逐文件 SHA/大小记录；清单另计。 |
+| 应用 | `com.carweb.tvb`，Manifest / BuildConfig 为 **6.24 / 34** |
+| R2 主通道 | `car-browser/car-browser-6.24.apk`，**776,038 bytes** |
+| 已发布 / 已安装 APK SHA-256 | `b0bdc8648cb117a17df2b90f2c2b7c59ac4207edc73d6120184666ab396f8bb6` |
+| R2 回读 | 待发布后回读核对（同 SHA / 776,038 B） |
+| GitHub 兜底 | `v6.24`，待发布后回读核对（同 SHA / 776,038 B） |
+| 证据归档 | [6.24 清单](smoke/v624/ux-b0bdc864/manifest.json)，19 个逐文件 SHA/大小记录（含 8 张 2880×1620 原生画面及 3 批验收 JSON） |
 
-源码、原生验收及证据提交为 `d906ba99a086576bd9649373c939c9387bfe9b9d`，已推送至 `main`；GitHub `v6.23` 标签指向本轮构建提交。
+## 6.24：触屏手感、前端质感与 5 项高频体验升级
 
-## 6.23：菜单与页面动效
+| 检查 | 结果 | 可复核来源 |
+|---|---:|---|
+| 交互与 5 项新功能 | 31/31，失败 0 | [result.json](smoke/v624/ux-b0bdc864/pages-624/result.json)，guest 安装 SHA 与上表一致 |
+| 原生图标渲染 | 40/40，失败 0 | [icons.json](smoke/v624/ux-b0bdc864/pages-624/icons.json)，3 档尺寸全部通过 |
+| 动画倍率 1.0 | 23/23，失败 0 | [motion.json](smoke/v624/ux-b0bdc864/motion-enabled/motion.json) |
+| 系统动画关闭 | 23/23，失败 0 | [motion.json](smoke/v624/ux-b0bdc864/motion-disabled/motion.json) |
+| 崩溃 | 3 批及清理后冷启动（PID 3836）crash buffer 均为 0 B | 各批次 `crash.txt` |
+| 构建与签名 | JS 语法、javac、d8、zipalign、v1/v2/v3 签名通过 | Build Tools 35.0.0 / compile SDK 35，沿用原证书 SHA-256 `8eec23c3c7c129ab422c3f61ee2981abac7b397cf947b1c8fbef22ac6ffaeb55` |
+| 设备恢复 | 动画倍率恢复 0、审计包卸载、8099 端口关闭、vm0 租约释放且 MuMu 主程序保留 | `port8099=False`、`released: true`、`main_app_running: true` |
+
+设备为 MuMu Android 15 / API 35；截图前确认 `Physical size: 1620x2880`、`Physical density: 160`、`mCurrentOrientation=1`、`mCurrentDisplayRect=Rect(0, 0 - 2880, 1620)`、`w2880dp h1620dp 160dpi … land`，全程静音。已人工核验 8 张 2880×1620 原生截图（首页圆角卡片与 `+ 添加网站`、地址栏快捷后缀与联想浮层、添加常用网站弹窗、半透明底部菜单与模式高亮、网页多标签顶栏、全屏手柄、设置页字号预设与深色开关）。
+
+**未验证：**零跑 B01 Android 12L/API 32 真车、应用内在线检查/安装更新流程、下载中心 6.21 专项后端重测。MuMu Android 15 结果不替代真车验收。
+
+## 6.23：菜单与页面动效（历史发布）
+
+| 项 | 结果 |
+|---|---|
+| 应用 | `com.carweb.tvb`，**6.23 / 33**，763,750 bytes |
+| SHA-256 | `db287ece7d62307d2aef58c4640ca8d8b8e2aeb67adc201b07d97a134b83055f` |
+| 提交 / 证据 | `d906ba99a086576bd9649373c939c9387bfe9b9d`，[6.23 清单](smoke/v623/motion-db287ece/manifest.json) |
 
 [离线效果与验收报告](reports/motion-6.23.html) 内嵌 7 张 2880×1620 原生画面，附逐文件证据清单。
 

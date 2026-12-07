@@ -115,11 +115,18 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
     private static final String KEY_NIGHT = "night_mode";
     private static final String KEY_NO_IMAGE = "no_image_mode";
     private static final String KEY_AD_BLOCK = "ad_block";
+    private static final String KEY_TEXT_ZOOM = "text_zoom";
+    private static final String KEY_GESTURES = "edge_gestures";
+    private static final String KEY_TAB_STRIP = "tab_strip";
     private static final String KEY_PENDING_DL = "pending_download_id";
     private static final String KEY_PENDING_SHA = "pending_download_sha";
     private static final String KEY_PENDING_SIZE = "pending_download_size";
     private static final String KEY_PENDING_VERSION = "pending_download_version";
+    private static final int[] TEXT_ZOOM_PRESETS = {85, 100, 115, 130, 150};
     private SharedPreferences uiPrefs;
+    private int webTextZoom = 100;
+    private boolean gesturesEnabled = true;
+    private boolean tabStripEnabled = true;
     private final java.util.ArrayDeque<PageFrame> pageParents = new java.util.ArrayDeque<>();
     private String currentPageRoute = "";
     private int currentPageScrollY;
@@ -141,6 +148,10 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         nightMode = uiPrefs.getBoolean(KEY_NIGHT, false);
         noImageMode = uiPrefs.getBoolean(KEY_NO_IMAGE, false);
         AdBlock.setEnabled(uiPrefs.getBoolean(KEY_AD_BLOCK, true));
+        int savedZoom = uiPrefs.getInt(KEY_TEXT_ZOOM, 100);
+        webTextZoom = (savedZoom >= 75 && savedZoom <= 180) ? savedZoom : 100;
+        gesturesEnabled = uiPrefs.getBoolean(KEY_GESTURES, true);
+        tabStripEnabled = uiPrefs.getBoolean(KEY_TAB_STRIP, true);
         // 更新下载可能跨 Activity 重建：把待安装的下载 id 与期望校验值一起恢复
         pendingDownloadId = uiPrefs.getLong(KEY_PENDING_DL, -1L);
         pendingSha = uiPrefs.getString(KEY_PENDING_SHA, "");
@@ -153,6 +164,9 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         uiPrefs.edit().putBoolean(KEY_NIGHT, nightMode)
                 .putBoolean(KEY_NO_IMAGE, noImageMode)
                 .putBoolean(KEY_AD_BLOCK, AdBlock.isEnabled())
+                .putInt(KEY_TEXT_ZOOM, webTextZoom)
+                .putBoolean(KEY_GESTURES, gesturesEnabled)
+                .putBoolean(KEY_TAB_STRIP, tabStripEnabled)
                 .putLong(KEY_PENDING_DL, pendingDownloadId)
                 .putString(KEY_PENDING_SHA, pendingSha == null ? "" : pendingSha)
                 .putLong(KEY_PENDING_SIZE, pendingSize)
@@ -206,13 +220,16 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         uiHandler.postDelayed(addrSync, 500);
         root.addView(column, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        // 顶部加载进度条：3px，随 onProgressChanged 长；加载完淡出
+        // 顶部加载进度条：固定全宽 + scaleX 平滑推进，避免加载时频繁触发布局重排
         loadBar = new View(this);
         GradientDrawable barBg = new GradientDrawable();
-        barBg.setColor(0xFF3F80C0);
+        barBg.setColor(0xFF4DA3F0);
         loadBar.setBackground(barBg);
         loadBar.setAlpha(0f);
-        FrameLayout.LayoutParams barLp = new FrameLayout.LayoutParams(0, px(3f / 2880f));
+        loadBar.setPivotX(0f);
+        loadBar.setScaleX(0f);
+        FrameLayout.LayoutParams barLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, px(4f / 2880f));
         barLp.topMargin = px(TOOLBAR_H / 2880f);
         root.addView(loadBar, barLp);
 
@@ -222,6 +239,9 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
                 ViewGroup.LayoutParams.MATCH_PARENT, px(96f / 2880f));
         findLp.topMargin = px(TOOLBAR_H / 2880f);
         root.addView(findBar, findLp);
+
+        buildAddrSuggestBar();
+        buildGestureIndicators();
 
         status = new TextView(this);
         status.setTextColor(0xFFF2F4F8);
@@ -243,17 +263,20 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         statusParams.bottomMargin = px(0.025f);
         root.addView(status, statusParams);
 
-        // 全屏时工具条整条 GONE，必须留一个触屏能点的恢复入口，否则用户被困在网页里
+        // 全屏时工具条整条 GONE，必须留一个触屏好点的恢复入口，否则用户被困在网页里
         toolbarHandle = new ImageView(this);
         toolbarHandle.setImageDrawable(new GlyphIcon(getResources(), GlyphIcon.COLLAPSE, 0xFFE8EDF2));
         toolbarHandle.setContentDescription("退出全屏");
         GradientDrawable handleBg = new GradientDrawable();
         handleBg.setShape(GradientDrawable.OVAL);
-        handleBg.setColor(0xA6141A22);
+        handleBg.setColor(0xCC18212C);
+        handleBg.setStroke(Math.max(2, px(2f / 2880f)), 0x44FFFFFF);
         toolbarHandle.setBackground(handleBg);
-        int handleSize = px(0.03f);
+        int handleSize = px(0.036f);
         toolbarHandle.setPadding(handleSize / 4, handleSize / 4, handleSize / 4, handleSize / 4);
+        toolbarHandle.setElevation(px(0.004f));
         toolbarHandle.setVisibility(View.GONE);
+        pressable(toolbarHandle);
         toolbarHandle.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -292,11 +315,20 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
 
     private LinearLayout column;
     private LinearLayout toolbar;
+    private LinearLayout tabStrip;
+    private LinearLayout addressGroup;
+    private GradientDrawable addressBg;
     private EditText addr;
+    private ImageView btnClearAddr;
     private ImageView btnStar;
     private ImageView btnBack;
     private ImageView btnFwd;
     private ImageView btnTabs;
+    private TextView tabCountBadge;
+    private ImageView btnReload;
+    private GlyphIcon gReload;
+    private GlyphIcon gStop;
+    private boolean activePageLoading = false;
     /** 全屏（隐藏工具条）时右上角的恢复按钮 */
     private ImageView toolbarHandle;
     private GlyphIcon gBack;
@@ -305,6 +337,7 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
     private int screenW;
     private boolean addrEditing = false;
     private static final int TOOLBAR_H = 156;
+    private static final int TAB_STRIP_H = 82;
     private static final android.view.animation.Interpolator MOTION_ENTER =
             new android.view.animation.PathInterpolator(0.16f, 1f, 0.3f, 1f);
     private static final android.view.animation.Interpolator MOTION_EXIT =
@@ -370,15 +403,38 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         nav.addView(btnBack, new LinearLayout.LayoutParams(btnW, btnH));
         nav.addView(btnFwd, new LinearLayout.LayoutParams(btnW, btnH));
         nav.addView(bHome, new LinearLayout.LayoutParams(btnW, btnH));
-        nav.addView(btnTabs, new LinearLayout.LayoutParams(btnW, btnH));
+
+        // 标签页按钮叠加轻量数量角标：仍保留原 Lucide 图标与 contentDescription
+        FrameLayout tabsWrap = new FrameLayout(this);
+        tabsWrap.addView(btnTabs, new FrameLayout.LayoutParams(btnW, btnH));
+        tabCountBadge = new TextView(this);
+        tabCountBadge.setText("1");
+        tabCountBadge.setTextColor(0xFF0C1520);
+        tabCountBadge.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(22f / 2880f));
+        tabCountBadge.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        tabCountBadge.setGravity(Gravity.CENTER);
+        tabCountBadge.setIncludeFontPadding(false);
+        tabCountBadge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        GradientDrawable badgeBg = new GradientDrawable();
+        badgeBg.setColor(0xFF7CC4FF);
+        badgeBg.setCornerRadius(px(0.01f));
+        tabCountBadge.setBackground(badgeBg);
+        int badgeSize = px(32f / 2880f);
+        FrameLayout.LayoutParams badgeLp = new FrameLayout.LayoutParams(badgeSize, badgeSize, Gravity.TOP | Gravity.END);
+        badgeLp.topMargin = px(18f / 2880f);
+        badgeLp.rightMargin = px(16f / 2880f);
+        tabsWrap.addView(tabCountBadge, badgeLp);
+        nav.addView(tabsWrap, new LinearLayout.LayoutParams(btnW, btnH));
+
         LinearLayout.LayoutParams navLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, btnH);
         navLp.rightMargin = px(0.006f);
         toolbar.addView(nav, navLp);
 
-        LinearLayout addressGroup = toolbarGroup();
+        addressGroup = toolbarGroup();
+        addressBg = (GradientDrawable) addressGroup.getBackground();
         addressGroup.setGravity(Gravity.CENTER_VERTICAL);
-        addressGroup.setPadding(px(0.006f), 0, px(0.004f), 0);
+        addressGroup.setPadding(px(0.008f), 0, px(0.004f), 0);
 
         ImageView pageMark = new ImageView(this);
         pageMark.setImageDrawable(new GlyphIcon(getResources(), GlyphIcon.SEARCH, 0xFF9FB0C3));
@@ -396,11 +452,19 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         addr.setTextSize(TypedValue.COMPLEX_UNIT_PX, textPx);
         addr.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         addr.setImeOptions(EditorInfo.IME_ACTION_GO);
-        addr.setPadding(px(0.004f), 0, px(0.006f), 0);
+        addr.setPadding(px(0.005f), 0, px(0.006f), 0);
         addr.setBackgroundColor(Color.TRANSPARENT);
+        // 仅首次聚焦时自动全选，便于直接输新网址；再次点击允许精准定位光标局部修改
         addr.setSelectAllOnFocus(true);
-        addr.setOnClickListener(v -> addr.selectAll());
         addressGroup.addView(addr, new LinearLayout.LayoutParams(0, addrH, 1f));
+
+        btnClearAddr = makeBtn(GlyphIcon.CLOSE, iconPad + px(6f / 2880f), "清除地址");
+        btnClearAddr.setVisibility(View.GONE);
+        btnClearAddr.setOnClickListener(v -> {
+            addr.setText("");
+            addr.requestFocus();
+        });
+        addressGroup.addView(btnClearAddr, new LinearLayout.LayoutParams(px(110f / 2880f), btnH));
 
         btnStar = makeBtn(GlyphIcon.STAR, iconPad, "收藏本页");
         gStar = (GlyphIcon) btnStar.getDrawable();
@@ -412,16 +476,27 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
                 ViewGroup.LayoutParams.WRAP_CONTENT, btnH);
         actionLp.leftMargin = px(0.006f);
         ImageView bDownloads = makeBtn(GlyphIcon.DOWN, iconPad, "下载");
-        ImageView bReload = makeBtn(GlyphIcon.REFRESH, iconPad, "刷新");
+        btnReload = makeBtn(GlyphIcon.REFRESH, iconPad, "刷新");
+        gReload = (GlyphIcon) btnReload.getDrawable();
+        gStop = new GlyphIcon(getResources(), GlyphIcon.CLOSE, 0xFFE8EDF2);
         ImageView bMenu = makeBtn(GlyphIcon.MENU, iconPad, "菜单");
         bDownloads.setOnClickListener(v -> { downloadFilter = 0; showDownloads(); });
         actions.addView(bDownloads, new LinearLayout.LayoutParams(btnW, btnH));
-        actions.addView(bReload, new LinearLayout.LayoutParams(btnW, btnH));
+        actions.addView(btnReload, new LinearLayout.LayoutParams(btnW, btnH));
         actions.addView(bMenu, new LinearLayout.LayoutParams(btnW, btnH));
         toolbar.addView(actions, actionLp);
 
+        tabStrip = new LinearLayout(this);
+        tabStrip.setOrientation(LinearLayout.HORIZONTAL);
+        tabStrip.setGravity(Gravity.CENTER_VERTICAL);
+        tabStrip.setBackgroundColor(0xFF0E1319);
+        tabStrip.setPadding(pad, px(8f / 2880f), pad, px(8f / 2880f));
+        tabStrip.setVisibility(View.GONE);
+
         column.addView(toolbar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, tbH));
+        column.addView(tabStrip, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, px(TAB_STRIP_H / 2880f)));
         column.addView(host, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
@@ -435,20 +510,42 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
             updateToolbarState();
         });
         bHome.setOnClickListener(v -> goHomeTab());
-        bReload.setOnClickListener(v -> {
+        btnReload.setOnClickListener(v -> {
             BrowserWebView w = activeTab();
-            if (w != null) {
-                if (w.isHomePage()) pushHomeData();
-                else w.reload();
+            if (w == null) return;
+            if (activePageLoading && !w.isHomePage()) {
+                w.stopLoading();
+                setReloadLoadingState(false);
+                hideStatus();
+            } else if (w.isHomePage()) {
+                pushHomeData();
+            } else {
+                w.reload();
             }
         });
         btnStar.setOnClickListener(v -> toggleBookmark());
         btnTabs.setOnClickListener(v -> showTabsWithThumb(0));
         bMenu.setOnClickListener(v -> showSheet());
 
+        addr.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void afterTextChanged(android.text.Editable s) {
+                updateAddrClearVisibility();
+                if (addrEditing) updateAddrSuggest(s == null ? "" : s.toString());
+            }
+        });
         addr.setOnFocusChangeListener((v, hasFocus) -> {
             addrEditing = hasFocus;
-            if (!hasFocus) updateToolbarState();
+            styleAddressFocus(hasFocus);
+            updateAddrClearVisibility();
+            if (hasFocus) {
+                showAddrSuggest();
+            } else {
+                hideAddrSuggest();
+                hideKeyboard();
+                updateToolbarState();
+            }
         });
         addr.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_GO
@@ -467,8 +564,548 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(0xFF1A212B);
         bg.setCornerRadius(px(0.014f));
+        bg.setStroke(Math.max(1, px(1f / 2880f)), 0x1AFFFFFF);
         group.setBackground(bg);
         return group;
+    }
+
+    private void styleAddressFocus(boolean focused) {
+        if (addressBg == null) return;
+        addressBg.setColor(focused ? 0xFF1E2938 : 0xFF1A212B);
+        addressBg.setStroke(Math.max(2, px((focused ? 3f : 1f) / 2880f)),
+                focused ? 0xFF5FA8E8 : 0x1AFFFFFF);
+    }
+
+    private void updateAddrClearVisibility() {
+        if (btnClearAddr == null || addr == null) return;
+        boolean show = addrEditing && addr.getText() != null && addr.getText().length() > 0;
+        btnClearAddr.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
+    private void setReloadLoadingState(boolean loading) {
+        activePageLoading = loading;
+        if (btnReload == null || gReload == null || gStop == null) return;
+        btnReload.setImageDrawable(loading ? gStop : gReload);
+        btnReload.setContentDescription(loading ? "停止加载" : "刷新");
+        if (Build.VERSION.SDK_INT >= 26) btnReload.setTooltipText(loading ? "停止加载" : "刷新");
+    }
+
+    private boolean isTabStripShown() {
+        return tabStrip != null && tabStrip.getVisibility() == View.VISIBLE;
+    }
+
+    private int chromeTopOffset() {
+        if (toolbarHidden) return 0;
+        return px(TOOLBAR_H / 2880f) + (isTabStripShown() ? px(TAB_STRIP_H / 2880f) : 0);
+    }
+
+    private void syncChromeTopOffsets() {
+        int top = chromeTopOffset();
+        if (loadBar != null && loadBar.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) loadBar.getLayoutParams();
+            if (lp.topMargin != top) {
+                lp.topMargin = top;
+                loadBar.setLayoutParams(lp);
+            }
+        }
+        if (findBar != null && findBar.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) findBar.getLayoutParams();
+            if (lp.topMargin != top) {
+                lp.topMargin = top;
+                findBar.setLayoutParams(lp);
+            }
+        }
+        if (addrSuggestBar != null && addrSuggestBar.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) addrSuggestBar.getLayoutParams();
+            int suggestTop = toolbarHidden ? 0 : px(TOOLBAR_H / 2880f);
+            if (lp.topMargin != suggestTop) {
+                lp.topMargin = suggestTop;
+                addrSuggestBar.setLayoutParams(lp);
+            }
+        }
+    }
+
+    /** 顶部极简多标签切换条：仅在开启且同时有 ≥2 个标签且非全屏时显示 */
+    private void refreshTabStrip() {
+        if (tabStrip == null) return;
+        boolean show = tabStripEnabled && !toolbarHidden && tabs.size() > 1;
+        if (!show) {
+            if (tabStrip.getVisibility() != View.GONE) {
+                tabStrip.setVisibility(View.GONE);
+                tabStrip.removeAllViews();
+                syncChromeTopOffsets();
+            }
+            return;
+        }
+        tabStrip.setVisibility(View.VISIBLE);
+        tabStrip.removeAllViews();
+        BrowserWebView cur = activeTab();
+        int idx = 0;
+        for (final BrowserWebView w : tabs) {
+            final boolean active = (w == cur);
+            LinearLayout pill = new LinearLayout(this);
+            pill.setOrientation(LinearLayout.HORIZONTAL);
+            pill.setGravity(Gravity.CENTER_VERTICAL);
+            pill.setPadding(px(0.01f), 0, px(0.005f), 0);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(active ? 0xFF1D2B3B : 0xFF151C24);
+            bg.setCornerRadius(px(0.01f));
+            bg.setStroke(Math.max(1, px((active ? 2f : 1f) / 2880f)),
+                    active ? 0xFF5FA8E8 : 0xFF232C37);
+            pill.setBackground(bg);
+
+            String title = tabDisplayTitle(w);
+            pill.setContentDescription((active ? "当前顶栏标签：" : "顶栏标签：") + title);
+            pill.setClickable(true);
+            pressable(pill);
+            pill.setOnClickListener(v -> {
+                if (w != activeTab()) switchToTab(w);
+            });
+
+            TextView tv = new TextView(this);
+            tv.setText(title);
+            tv.setTextColor(active ? 0xFFF2F6FA : 0xFF9AA8B8);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(28f / 2880f));
+            tv.setSingleLine(true);
+            tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            pill.addView(tv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+            if (w != homeView) {
+                ImageView close = new ImageView(this);
+                close.setImageDrawable(new GlyphIcon(getResources(), GlyphIcon.CLOSE,
+                        active ? 0xFFC5D4E3 : 0xFF7D8B9B));
+                close.setContentDescription("顶栏关闭标签：" + title);
+                int cs = px(0.022f);
+                close.setPadding(cs / 4, cs / 4, cs / 4, cs / 4);
+                pressable(close);
+                close.setOnClickListener(v -> closeTabInline(w));
+                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(cs, cs);
+                clp.leftMargin = px(0.004f);
+                pill.addView(close, clp);
+            }
+
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+            if (idx > 0) plp.leftMargin = px(0.005f);
+            tabStrip.addView(pill, plp);
+            idx++;
+        }
+
+        ImageView addBtn = new ImageView(this);
+        addBtn.setImageDrawable(new GlyphIcon(getResources(), GlyphIcon.PLUS, 0xFF9DD4FF));
+        addBtn.setContentDescription("顶栏新建标签");
+        int addW = px(0.032f);
+        addBtn.setPadding(px(0.006f), px(0.004f), px(0.006f), px(0.004f));
+        GradientDrawable addBg = new GradientDrawable();
+        addBg.setColor(0xFF16212C);
+        addBg.setCornerRadius(px(0.01f));
+        addBg.setStroke(Math.max(1, px(1f / 2880f)), 0xFF283747);
+        addBtn.setBackground(addBg);
+        pressable(addBtn);
+        addBtn.setOnClickListener(v -> openTab(HOME_URL));
+        LinearLayout.LayoutParams addLp = new LinearLayout.LayoutParams(
+                addW, ViewGroup.LayoutParams.MATCH_PARENT);
+        addLp.leftMargin = px(0.006f);
+        tabStrip.addView(addBtn, addLp);
+
+        syncChromeTopOffsets();
+    }
+
+    private String tabDisplayTitle(BrowserWebView w) {
+        if (w == null) return "标签";
+        String url = w.getUrl();
+        if (w == homeView || url == null || url.startsWith(HOME_URL)) return "首屏";
+        String title = w.getTitle();
+        if (title != null && !title.trim().isEmpty() && !title.startsWith("http")) return title.trim();
+        return displayName(url);
+    }
+
+    private void closeTabInline(BrowserWebView w) {
+        if (w == null || w == homeView) return;
+        destroyTab(w);
+        BrowserWebView next = activeTab();
+        if (next != null && next.isHomePage()) pushHomeData();
+        updateToolbarState();
+    }
+
+    /* -------------------------------------------------- 地址栏联想与快捷条 -- */
+
+    private LinearLayout addrSuggestBar;
+    private LinearLayout addrSuggestList;
+    private static final String[] ADDR_SNIPPETS = {".com", ".cn", ".org", "www.", "/", "https://"};
+
+    private void buildAddrSuggestBar() {
+        addrSuggestBar = new LinearLayout(this);
+        addrSuggestBar.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xF8131922);
+        bg.setCornerRadius(px(0.014f));
+        bg.setStroke(Math.max(1, px(1.5f / 2880f)), 0xFF2C394A);
+        addrSuggestBar.setBackground(bg);
+        addrSuggestBar.setPadding(px(0.012f), px(0.008f), px(0.012f), px(0.008f));
+        addrSuggestBar.setElevation(px(0.008f));
+        addrSuggestBar.setClickable(true);
+        addrSuggestBar.setVisibility(View.GONE);
+
+        // 第一行：常用网址后缀快捷条 + 粘贴/收起
+        LinearLayout snippets = new LinearLayout(this);
+        snippets.setOrientation(LinearLayout.HORIZONTAL);
+        snippets.setGravity(Gravity.CENTER_VERTICAL);
+        for (int i = 0; i < ADDR_SNIPPETS.length; i++) {
+            final String token = ADDR_SNIPPETS[i];
+            TextView chip = makeSnippetChip(token, "补全：" + token, false,
+                    v -> insertAddrSnippet(token));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    0, px(0.036f), 1f);
+            lp.rightMargin = px(0.006f);
+            snippets.addView(chip, lp);
+        }
+        TextView pasteChip = makeSnippetChip("粘贴", "粘贴剪贴板", true, v -> pasteToAddressBar());
+        LinearLayout.LayoutParams pasteLp = new LinearLayout.LayoutParams(px(0.068f), px(0.036f));
+        pasteLp.rightMargin = px(0.006f);
+        snippets.addView(pasteChip, pasteLp);
+
+        TextView closeChip = makeSnippetChip("收起", "收起联想栏", false, v -> {
+            hideKeyboard();
+            if (addr != null) addr.clearFocus();
+            BrowserWebView cur = activeTab();
+            if (cur != null) cur.requestFocus();
+        });
+        snippets.addView(closeChip, new LinearLayout.LayoutParams(px(0.068f), px(0.036f)));
+        addrSuggestBar.addView(snippets, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        addrSuggestList = new LinearLayout(this);
+        addrSuggestList.setOrientation(LinearLayout.VERTICAL);
+        addrSuggestList.setPadding(0, px(0.006f), 0, 0);
+        addrSuggestBar.addView(addrSuggestList, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = px(TOOLBAR_H / 2880f);
+        lp.leftMargin = px(0.04f);
+        lp.rightMargin = px(0.04f);
+        root.addView(addrSuggestBar, lp);
+    }
+
+    private TextView makeSnippetChip(String text, String desc, boolean accent, View.OnClickListener click) {
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setContentDescription(desc);
+        tv.setTextColor(accent ? 0xFF9DD4FF : 0xFFDCE4EC);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(28f / 2880f));
+        tv.setGravity(Gravity.CENTER);
+        tv.setSingleLine(true);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(accent ? 0xFF1D3248 : 0xFF1B232E);
+        bg.setCornerRadius(px(0.009f));
+        bg.setStroke(Math.max(1, px(1f / 2880f)), accent ? 0xFF396188 : 0xFF2B3544);
+        tv.setBackground(bg);
+        pressable(tv);
+        tv.setOnClickListener(click);
+        return tv;
+    }
+
+    private void insertAddrSnippet(String snippet) {
+        if (addr == null) return;
+        android.text.Editable ed = addr.getText();
+        if (ed == null) return;
+        int start = Math.max(0, addr.getSelectionStart());
+        int end = Math.max(0, addr.getSelectionEnd());
+        if (start > end) { int tmp = start; start = end; end = tmp; }
+        if (start == 0 && end == ed.length() && ed.length() > 0
+                && (snippet.startsWith(".") || "/".equals(snippet))) {
+            // 全选态点后缀（如 .com / .cn）：追到末尾而不是删掉刚输的词
+            start = ed.length();
+            end = ed.length();
+        }
+        ed.replace(start, end, snippet);
+        addr.setSelection(start + snippet.length());
+    }
+
+    private void pasteToAddressBar() {
+        try {
+            ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip() != null
+                    && cm.getPrimaryClip().getItemCount() > 0) {
+                CharSequence clip = cm.getPrimaryClip().getItemAt(0).coerceToText(this);
+                if (clip != null) {
+                    String s = clip.toString().trim();
+                    if (!s.isEmpty() && addr != null) {
+                        addr.setText(s);
+                        addr.setSelection(s.length());
+                        return;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        showStatus("剪贴板为空", 1200);
+    }
+
+    private void showAddrSuggest() {
+        if (addrSuggestBar == null || pageVisible()
+                || (sheetLayer != null && sheetLayer.getVisibility() == View.VISIBLE)) return;
+        updateAddrSuggest(addr == null ? "" : addr.getText().toString());
+        addrSuggestBar.setVisibility(View.VISIBLE);
+        addrSuggestBar.bringToFront();
+        if (status != null && status.getVisibility() == View.VISIBLE) status.bringToFront();
+    }
+
+    private void hideAddrSuggest() {
+        if (addrSuggestBar != null && addrSuggestBar.getVisibility() == View.VISIBLE) {
+            addrSuggestBar.setVisibility(View.GONE);
+        }
+    }
+
+    private void updateAddrSuggest(String rawQuery) {
+        if (addrSuggestList == null) return;
+        addrSuggestList.removeAllViews();
+        String q = rawQuery == null ? "" : rawQuery.trim();
+        String low = q.toLowerCase(java.util.Locale.US);
+        java.util.LinkedHashSet<String> seen = new java.util.LinkedHashSet<>();
+        int count = 0;
+        final int maxItems = 5;
+
+        // 1) 优先匹配书签
+        for (String url : store.favorites()) {
+            if (count >= maxItems) break;
+            String key = SiteStore.canonical(url);
+            if (seen.contains(key)) continue;
+            String title = displayName(url);
+            if (!low.isEmpty()
+                    && !title.toLowerCase(java.util.Locale.US).contains(low)
+                    && !url.toLowerCase(java.util.Locale.US).contains(low)) {
+                continue;
+            }
+            seen.add(key);
+            addrSuggestList.addView(makeSuggestRow(GlyphIcon.STAR, 0xFFF5C542, title, url,
+                    v -> openFromAddressBar(url)));
+            count++;
+        }
+
+        // 2) 再补历史记录
+        for (SiteStore.Visit visit : store.visits()) {
+            if (count >= maxItems) break;
+            String key = SiteStore.canonical(visit.url);
+            if (seen.contains(key)) continue;
+            String title = (visit.title == null || visit.title.isEmpty() || visit.title.startsWith("http"))
+                    ? displayName(visit.url) : visit.title;
+            if (!low.isEmpty()
+                    && !title.toLowerCase(java.util.Locale.US).contains(low)
+                    && !visit.url.toLowerCase(java.util.Locale.US).contains(low)) {
+                continue;
+            }
+            seen.add(key);
+            addrSuggestList.addView(makeSuggestRow(GlyphIcon.CLOCK, 0xFF8FB4D8, title, visit.url,
+                    v -> openFromAddressBar(visit.url)));
+            count++;
+        }
+
+        // 3) 输入非空时，末尾提供直接访问或搜索项
+        if (!q.isEmpty()) {
+            final String input = q;
+            String direct = normalizeInput(q);
+            boolean isUrl = direct != null && !direct.equals(searchUrlFor(q));
+            String label = isUrl ? ("访问 " + q) : ("搜索 “" + q + "”");
+            addrSuggestList.addView(makeSuggestRow(GlyphIcon.SEARCH, 0xFF7CC4FF, label,
+                    isUrl ? direct : ("使用" + engineName(store.engine()) + "搜索"),
+                    v -> openFromAddressBar(input)));
+        }
+    }
+
+    private View makeSuggestRow(int glyph, int iconColor, String title, String sub,
+                                View.OnClickListener click) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(px(0.008f), px(0.007f), px(0.008f), px(0.007f));
+        addRowRipple(row);
+        row.setClickable(true);
+        row.setContentDescription("建议：" + title);
+        row.setOnClickListener(click);
+
+        ImageView iv = new ImageView(this);
+        iv.setImageDrawable(new GlyphIcon(getResources(), glyph, iconColor));
+        int s = px(0.018f);
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(s, s);
+        ilp.rightMargin = px(0.01f);
+        row.addView(iv, ilp);
+
+        TextView t = new TextView(this);
+        t.setText(title);
+        t.setTextColor(0xFFE6EDF5);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(32f / 2880f));
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tlp.rightMargin = px(0.012f);
+        row.addView(t, tlp);
+
+        TextView u = new TextView(this);
+        u.setText(sub);
+        u.setTextColor(0xFF7E8D9E);
+        u.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(26f / 2880f));
+        u.setSingleLine(true);
+        u.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        row.addView(u, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        return row;
+    }
+
+    /* -------------------------------------------------- 单手手势浮层指示 -- */
+
+    private ImageView edgeIndicator;
+    private GradientDrawable edgeIndicatorBg;
+    private GlyphIcon edgeBackIcon;
+    private GlyphIcon edgeFwdIcon;
+    private LinearLayout pullIndicator;
+    private GradientDrawable pullIndicatorBg;
+    private ImageView pullIconView;
+    private TextView pullTextView;
+
+    private void buildGestureIndicators() {
+        edgeIndicator = new ImageView(this);
+        edgeBackIcon = new GlyphIcon(getResources(), GlyphIcon.BACK, 0xFFE8EDF2);
+        edgeFwdIcon = new GlyphIcon(getResources(), GlyphIcon.FORWARD, 0xFFE8EDF2);
+        edgeIndicator.setImageDrawable(edgeBackIcon);
+        edgeIndicatorBg = new GradientDrawable();
+        edgeIndicatorBg.setShape(GradientDrawable.OVAL);
+        edgeIndicatorBg.setColor(0xE018222E);
+        edgeIndicatorBg.setStroke(Math.max(2, px(2f / 2880f)), 0xFF3A4B5F);
+        edgeIndicator.setBackground(edgeIndicatorBg);
+        int es = px(0.044f);
+        edgeIndicator.setPadding(es / 4, es / 4, es / 4, es / 4);
+        edgeIndicator.setElevation(px(0.006f));
+        edgeIndicator.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        edgeIndicator.setVisibility(View.GONE);
+        root.addView(edgeIndicator, new FrameLayout.LayoutParams(es, es, Gravity.START | Gravity.CENTER_VERTICAL));
+
+        pullIndicator = new LinearLayout(this);
+        pullIndicator.setOrientation(LinearLayout.HORIZONTAL);
+        pullIndicator.setGravity(Gravity.CENTER_VERTICAL);
+        pullIndicatorBg = new GradientDrawable();
+        pullIndicatorBg.setColor(0xE818222E);
+        pullIndicatorBg.setCornerRadius(px(0.02f));
+        pullIndicatorBg.setStroke(Math.max(2, px(2f / 2880f)), 0xFF3A4B5F);
+        pullIndicator.setBackground(pullIndicatorBg);
+        pullIndicator.setPadding(px(0.014f), px(0.007f), px(0.016f), px(0.007f));
+        pullIndicator.setElevation(px(0.006f));
+        pullIndicator.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        pullIndicator.setVisibility(View.GONE);
+
+        pullIconView = new ImageView(this);
+        pullIconView.setImageDrawable(new GlyphIcon(getResources(), GlyphIcon.REFRESH, 0xFFDCE6F2));
+        int ps = px(0.018f);
+        LinearLayout.LayoutParams pilp = new LinearLayout.LayoutParams(ps, ps);
+        pilp.rightMargin = px(0.008f);
+        pullIndicator.addView(pullIconView, pilp);
+
+        pullTextView = new TextView(this);
+        pullTextView.setText("下拉刷新");
+        pullTextView.setTextColor(0xFFE6EEF6);
+        pullTextView.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(28f / 2880f));
+        pullIndicator.addView(pullTextView);
+
+        FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        plp.topMargin = px(TOOLBAR_H / 2880f) + px(0.012f);
+        root.addView(pullIndicator, plp);
+    }
+
+    @Override
+    public void onEdgeSwipe(BrowserWebView web, int dir, float progress, boolean finished, boolean committed) {
+        if (!isActiveTab(web) || edgeIndicator == null) return;
+        if (finished) {
+            edgeIndicator.animate().cancel();
+            edgeIndicator.setVisibility(View.GONE);
+            if (committed) {
+                if (dir < 0) {
+                    onNativeBack(web, false);
+                    updateToolbarState();
+                } else if (web.canGoForward()) {
+                    web.goForward();
+                    updateToolbarState();
+                }
+            }
+            return;
+        }
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) edgeIndicator.getLayoutParams();
+        int wantGravity = (dir < 0 ? Gravity.START : Gravity.END) | Gravity.CENTER_VERTICAL;
+        if (lp.gravity != wantGravity) {
+            lp.gravity = wantGravity;
+            edgeIndicator.setLayoutParams(lp);
+        }
+        edgeIndicator.setImageDrawable(dir < 0 ? edgeBackIcon : edgeFwdIcon);
+        boolean ready = progress >= 1f;
+        edgeIndicatorBg.setColor(ready ? 0xEE1F4469 : 0xE018222E);
+        edgeIndicatorBg.setStroke(Math.max(2, px(2f / 2880f)), ready ? 0xFF7CC4FF : 0xFF3A4B5F);
+        float p = Math.min(1.2f, Math.max(0f, progress));
+        float offset = px(0.01f) + px(0.026f) * p;
+        edgeIndicator.setTranslationX(dir < 0 ? offset : -offset);
+        float sc = 0.84f + 0.18f * Math.min(1f, p);
+        edgeIndicator.setScaleX(sc);
+        edgeIndicator.setScaleY(sc);
+        edgeIndicator.setAlpha(Math.min(1f, 0.35f + p * 0.75f));
+        if (edgeIndicator.getVisibility() != View.VISIBLE) {
+            edgeIndicator.setVisibility(View.VISIBLE);
+            edgeIndicator.bringToFront();
+        }
+    }
+
+    @Override
+    public void onPullRefresh(BrowserWebView web, float progress, boolean finished, boolean committed) {
+        if (!isActiveTab(web) || pullIndicator == null) return;
+        if (finished) {
+            pullIndicator.animate().cancel();
+            pullIndicator.setVisibility(View.GONE);
+            if (committed && !web.isHomePage()) {
+                web.reload();
+                showStatus("正在刷新…", 1000);
+            }
+            return;
+        }
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) pullIndicator.getLayoutParams();
+        int baseTop = chromeTopOffset() + px(0.008f);
+        if (lp.topMargin != baseTop) {
+            lp.topMargin = baseTop;
+            pullIndicator.setLayoutParams(lp);
+        }
+        boolean ready = progress >= 1f;
+        pullIndicatorBg.setColor(ready ? 0xEE1F4469 : 0xE818222E);
+        pullIndicatorBg.setStroke(Math.max(2, px(2f / 2880f)), ready ? 0xFF7CC4FF : 0xFF3A4B5F);
+        pullTextView.setText(ready ? "松手刷新" : "下拉刷新");
+        pullIconView.setRotation(progress * 200f);
+        float p = Math.min(1.25f, Math.max(0f, progress));
+        pullIndicator.setTranslationY(px(0.026f) * p);
+        pullIndicator.setAlpha(Math.min(1f, 0.3f + p * 0.8f));
+        if (pullIndicator.getVisibility() != View.VISIBLE) {
+            pullIndicator.setVisibility(View.VISIBLE);
+            pullIndicator.bringToFront();
+        }
+    }
+
+    private void applyTextZoom(BrowserWebView w) {
+        if (w == null) return;
+        try {
+            w.getSettings().setTextZoom(w.isHomePage() ? 100 : webTextZoom);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void setWebTextZoom(int zoom) {
+        webTextZoom = zoom;
+        saveUiState();
+        for (BrowserWebView w : tabs) applyTextZoom(w);
+        showStatus("网页字号：" + zoom + "%", 1500);
+    }
+
+    private void applyGesturesToAllTabs() {
+        for (BrowserWebView w : tabs) {
+            if (w != null) w.setGesturesEnabled(gesturesEnabled);
+        }
     }
 
     /** 工具条按钮：统一按下反馈 + 可读 contentDescription（控件树/无障碍都能读到语义） */
@@ -495,7 +1132,9 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
      * 首屏自己的状态（滚到的位置、展开状态）保得住；网页标签留在栈里，切标签还能回来。
      */
     private void goHomeTab() {
+        hideAddrSuggest();
         hideKeyboard();
+        if (addr != null) addr.clearFocus();
         BrowserWebView home = homeView;
         if (home == null) return;
         if (home != activeTab()) switchToTab(home);
@@ -570,6 +1209,7 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
     private void openFromAddressBar(String text) {
         String url = normalizeInput(text);
         if (url == null) return;
+        hideAddrSuggest();
         hideKeyboard();
         addr.clearFocus();
         BrowserWebView w = activeTab();
@@ -619,6 +1259,13 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
             boolean marked = url != null && !url.startsWith(HOME_URL) && store.isFavorite(url);
             gStar.setColor(marked ? 0xFFF5C542 : 0xFFE8EDF2);
         }
+        if (tabCountBadge != null) {
+            tabCountBadge.setText(String.valueOf(Math.max(1, tabs.size())));
+        }
+        if (w.isHomePage() && activePageLoading) {
+            setReloadLoadingState(false);
+        }
+        refreshTabStrip();
     }
 
     /** 只负责把地址栏文字对齐到当前页真实 URL；正在输入时绝不打扰 */
@@ -984,14 +1631,17 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         }
         activeWeb = target;
         target.setVisibility(View.VISIBLE);
-        target.setAlpha(0.94f);
-        target.setTranslationX(px(0.012f));
-        target.animate().cancel();
-        target.animate().alpha(1f).translationX(0f).setDuration(140)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        resetMotion(target);
+        if (motionEnabled()) {
+            target.setAlpha(0.94f);
+            target.setTranslationX(px(0.012f));
+            target.animate().alpha(1f).translationX(0f).setDuration(140)
+                    .setInterpolator(MOTION_ENTER).start();
+        }
         target.onResume();
         if (!pageVisible()) target.requestFocus();
         target.resetBackPress();
+        setReloadLoadingState(false);
         if (target.isHomePage()) pushHomeData();
         updateToolbarState();
     }
@@ -1598,11 +2248,14 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         shelfAction.setText(t.finished() ? "打开" : t.active() ? "取消" : "重试");
         boolean wasHidden = downloadShelf.getVisibility() != View.VISIBLE;
         downloadShelf.setVisibility(View.VISIBLE);
+        downloadShelf.animate().cancel();
         downloadShelf.setAlpha(1f);
-        if (wasHidden) {
+        if (wasHidden && motionEnabled()) {
             downloadShelf.setTranslationY(px(0.024f));
             downloadShelf.animate().translationY(0f).setDuration(180)
-                    .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+                    .setInterpolator(MOTION_ENTER).start();
+        } else {
+            downloadShelf.setTranslationY(0f);
         }
         downloadShelf.bringToFront();
         uiHandler.removeCallbacks(hideShelfTask);
@@ -1613,10 +2266,19 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         uiHandler.removeCallbacks(hideShelfTask);
         if(downloadShelf == null) return;
         downloadShelf.animate().cancel();
-        downloadShelf.animate().alpha(0f).translationY(px(0.018f)).setDuration(140)
-                .withEndAction(() -> {
-                    if (downloadShelf != null) downloadShelf.setVisibility(View.GONE);
-                }).start();
+        if (motionEnabled() && downloadShelf.getVisibility() == View.VISIBLE) {
+            downloadShelf.animate().alpha(0f).translationY(px(0.018f)).setDuration(140)
+                    .setInterpolator(MOTION_EXIT)
+                    .withEndAction(() -> {
+                        if (downloadShelf != null) {
+                            downloadShelf.setVisibility(View.GONE);
+                            resetMotion(downloadShelf);
+                        }
+                    }).start();
+        } else {
+            downloadShelf.setVisibility(View.GONE);
+            resetMotion(downloadShelf);
+        }
         shelfTaskId = "";
     }
 
@@ -2097,6 +2759,20 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
     private boolean noImageMode = false;
     private LinearLayout sheetTrack;   // 两页并排，靠 translationX 拖动
     private SheetPager sheetPager;
+    private final java.util.HashMap<String, SheetItemViews> sheetItems = new java.util.HashMap<>();
+
+    private static final class SheetItemViews {
+        final LinearLayout box;
+        final GlyphIcon icon;
+        final TextView label;
+        final GradientDrawable pillBg;
+        SheetItemViews(LinearLayout box, GlyphIcon icon, TextView label, GradientDrawable pillBg) {
+            this.box = box;
+            this.icon = icon;
+            this.label = label;
+            this.pillBg = pillBg;
+        }
+    }
 
     private static final String[][] SHEET_PAGE1 = {
             {"新建标签", String.valueOf(GlyphIcon.NEW_TAB), "newtab"},
@@ -2129,7 +2805,7 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         sheetLayer.setVisibility(View.GONE);
 
         sheetScrim = new View(this);
-        sheetScrim.setBackgroundColor(0xC8000000);
+        sheetScrim.setBackgroundColor(0x99000000);
         sheetScrim.setAlpha(0f);
         sheetScrim.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
@@ -2142,12 +2818,24 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         sheetPanel = new LinearLayout(this);
         sheetPanel.setOrientation(LinearLayout.VERTICAL);
         int pad = px(0.012f);
-        float r = px(0.016f);
+        float r = px(0.018f);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFF14181F);
+        bg.setColor(0xF7141921);
         bg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+        bg.setStroke(Math.max(1, px(1f / 2880f)), 0x26FFFFFF);
         sheetPanel.setBackground(bg);
-        sheetPanel.setPadding(pad, pad, pad, pad / 2);
+        sheetPanel.setPadding(pad, px(0.008f), pad, pad / 2);
+
+        // 顶部柔和把手条：提示可下滑/点空白收起，提升浮层层次感
+        View grab = new View(this);
+        GradientDrawable grabBg = new GradientDrawable();
+        grabBg.setColor(0xFF394454);
+        grabBg.setCornerRadius(px(0.004f));
+        grab.setBackground(grabBg);
+        LinearLayout.LayoutParams grabLp = new LinearLayout.LayoutParams(px(0.042f), px(0.003f));
+        grabLp.gravity = Gravity.CENTER_HORIZONTAL;
+        grabLp.bottomMargin = px(0.008f);
+        sheetPanel.addView(grab, grabLp);
 
         // 两页并排放在一条轨道上：左右滑动 = 翻页，圆点/箭头切的是同一条轨道。
         // 每页必须是「一整屏宽」，否则两页会同时挤在可视区里（之前就是这么翻车的）。
@@ -2295,11 +2983,23 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         LinearLayout item = new LinearLayout(this);
         item.setOrientation(LinearLayout.VERTICAL);
         item.setGravity(Gravity.CENTER);
-        item.setPadding(0, px(0.009f), 0, px(0.009f));
+        int padV = px(0.01f);
+        int padH = px(0.006f);
+        item.setPadding(padH, padV, padH, padV);
         item.setClickable(true);
 
+        GradientDrawable pillBg = new GradientDrawable();
+        pillBg.setColor(Color.TRANSPARENT);
+        pillBg.setCornerRadius(px(0.012f));
+        GradientDrawable mask = new GradientDrawable();
+        mask.setColor(Color.WHITE);
+        mask.setCornerRadius(px(0.012f));
+        item.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x24FFFFFF), pillBg, mask));
+
+        GlyphIcon iconDrawable = new GlyphIcon(getResources(), glyph, 0xFFE8EDF2);
         ImageView icon = new ImageView(this);
-        icon.setImageDrawable(new GlyphIcon(getResources(), glyph, 0xFFE8EDF2));
+        icon.setImageDrawable(iconDrawable);
         int s = px(0.027f);
         LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(s, s);
         ip.bottomMargin = px(0.008f);
@@ -2312,14 +3012,37 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         tv.setGravity(Gravity.CENTER);
         item.addView(tv);
 
+        sheetItems.put(action, new SheetItemViews(item, iconDrawable, tv, pillBg));
+
         pressable(item);
         item.setOnClickListener(v -> {
             if (sheetClosing || sheetLayer.getVisibility() != View.VISIBLE) return;
-            if ("fullscreen".equals(action)) finishHideSheet();
+            if ("fullscreen".equals(action) || "tabs".equals(action)) finishHideSheet();
             else hideSheet();
             runSheetAction(action);
         });
         return item;
+    }
+
+    /** 打开菜单时同步高亮已开启的模式（夜间/无图/电脑/广告过滤/全屏），避免盲切 */
+    private void refreshSheetStates() {
+        BrowserWebView w = activeTab();
+        boolean desktop = w != null && w.isDesktopUa();
+        setSheetItemActive("night", nightMode);
+        setSheetItemActive("noimage", noImageMode);
+        setSheetItemActive("desktop", desktop);
+        setSheetItemActive("adblock", AdBlock.isEnabled());
+        setSheetItemActive("fullscreen", toolbarHidden);
+    }
+
+    private void setSheetItemActive(String action, boolean active) {
+        SheetItemViews v = sheetItems.get(action);
+        if (v == null) return;
+        v.icon.setColor(active ? 0xFF7CC4FF : 0xFFE8EDF2);
+        v.label.setTextColor(active ? 0xFF9DD4FF : 0xFFB6C0CC);
+        v.pillBg.setColor(active ? 0xFF1A2939 : Color.TRANSPARENT);
+        v.pillBg.setStroke(active ? Math.max(1, px(1.5f / 2880f)) : 0,
+                active ? 0xFF345675 : Color.TRANSPARENT);
     }
 
     private long sheetTransitionId;
@@ -2327,12 +3050,16 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
 
     private void showSheet() {
         if (sheetLayer == null || (sheetLayer.getVisibility() == View.VISIBLE && !sheetClosing)) return;
+        hideAddrSuggest();
+        hideKeyboard();
+        if (addr != null) addr.clearFocus();
         dismissDownloadShelf();
         boolean reopening = sheetClosing;
         sheetTransitionId++;
         sheetClosing = false;
         sheetScrim.animate().cancel();
         sheetPanel.animate().cancel();
+        refreshSheetStates();
         goSheetPage(0, false);
         sheetLayer.setVisibility(View.VISIBLE);
         sheetLayer.bringToFront();
@@ -2385,7 +3112,7 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         if ("newtab".equals(action)) {
             openTab(HOME_URL);
         } else if ("tabs".equals(action)) {
-            showTabsWithThumb(260);
+            showTabsWithThumb(0);
         } else if ("bookmarks".equals(action)) {
             showBookmarks();
         } else if ("history".equals(action)) {
@@ -2442,6 +3169,7 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
 
     private LinearLayout findBar;
     private EditText findInput;
+    private ImageView findClearBtn;
     private TextView findCountText;
     private int findTotal = 0;
 
@@ -2449,10 +3177,24 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         findBar = new LinearLayout(this);
         findBar.setOrientation(LinearLayout.HORIZONTAL);
         findBar.setGravity(Gravity.CENTER_VERTICAL);
-        findBar.setBackgroundColor(0xF2151A21);
-        int pad = px(0.01f);
-        findBar.setPadding(pad, 0, pad, 0);
+        GradientDrawable findBarBg = new GradientDrawable();
+        findBarBg.setColor(0xF5141A22);
+        findBarBg.setStroke(Math.max(1, px(1f / 2880f)), 0x22FFFFFF);
+        findBar.setBackground(findBarBg);
+        int pad = px(0.014f);
+        findBar.setPadding(pad, px(0.004f), pad, px(0.004f));
+        findBar.setElevation(px(0.004f));
         findBar.setVisibility(View.GONE);
+
+        LinearLayout inputWrap = new LinearLayout(this);
+        inputWrap.setOrientation(LinearLayout.HORIZONTAL);
+        inputWrap.setGravity(Gravity.CENTER_VERTICAL);
+        GradientDrawable inputBg = new GradientDrawable();
+        inputBg.setColor(0xFF1D2530);
+        inputBg.setCornerRadius(px(0.012f));
+        inputBg.setStroke(Math.max(1, px(1.5f / 2880f)), 0xFF334357);
+        inputWrap.setBackground(inputBg);
+        inputWrap.setPadding(px(0.01f), 0, px(0.004f), 0);
 
         findInput = new EditText(this);
         findInput.setSingleLine(true);
@@ -2467,7 +3209,11 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
             @Override public void afterTextChanged(android.text.Editable s) {
-                doFind(s == null ? "" : s.toString());
+                String q = s == null ? "" : s.toString();
+                if (findClearBtn != null) {
+                    findClearBtn.setVisibility(q.isEmpty() ? View.GONE : View.VISIBLE);
+                }
+                doFind(q);
             }
         });
         findInput.setOnEditorActionListener(new TextView.OnEditorActionListener() {
@@ -2481,29 +3227,46 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
                 return false;
             }
         });
-        findBar.addView(findInput, new LinearLayout.LayoutParams(
+        inputWrap.addView(findInput, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+
+        int clearBtnSize = px(0.03f);
+        findClearBtn = glyphButton(GlyphIcon.CLOSE, 0f, v -> {
+            findInput.setText("");
+            findInput.requestFocus();
+        });
+        findClearBtn.setContentDescription("清除查找词");
+        findClearBtn.setVisibility(View.GONE);
+        inputWrap.addView(findClearBtn, new LinearLayout.LayoutParams(clearBtnSize, clearBtnSize));
+
+        LinearLayout.LayoutParams wrapLp = new LinearLayout.LayoutParams(
+                0, px(72f / 2880f), 1f);
+        wrapLp.rightMargin = px(0.008f);
+        findBar.addView(inputWrap, wrapLp);
 
         findCountText = new TextView(this);
         findCountText.setTextColor(0xFF9AA6B4);
         findCountText.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(30f / 2880f));
-        findCountText.setPadding(px(0.008f), 0, px(0.01f), 0);
+        findCountText.setPadding(px(0.006f), 0, px(0.01f), 0);
         findBar.addView(findCountText);
 
         int btn = px(0.04f);
         ImageView prev = glyphButton(GlyphIcon.CHEVRON_RIGHT, -90f, new View.OnClickListener() {
             @Override public void onClick(View v) { findStep(false); }
         });
+        prev.setContentDescription("上一个匹配");
         findBar.addView(prev, new LinearLayout.LayoutParams(btn, btn));
 
         ImageView next = glyphButton(GlyphIcon.CHEVRON_RIGHT, 90f, new View.OnClickListener() {
             @Override public void onClick(View v) { findStep(true); }
         });
+        next.setContentDescription("下一个匹配");
         findBar.addView(next, new LinearLayout.LayoutParams(btn, btn));
 
         ImageView close = glyphButton(GlyphIcon.CLOSE, 0f, new View.OnClickListener() {
             @Override public void onClick(View v) { hideFindBar(); }
         });
+        close.setContentDescription("关闭查找");
         findBar.addView(close, new LinearLayout.LayoutParams(btn, btn));
     }
 
@@ -2692,6 +3455,7 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
 
     private LinearLayout openPage(String title, String action, View.OnClickListener onAction) {
         if (pageLayer == null) return new LinearLayout(this);
+        hideAddrSuggest();
         hideKeyboard();
         dismissDownloadShelf();
         if (addr != null) addr.clearFocus();
@@ -2771,7 +3535,7 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         sv.setVerticalScrollBarEnabled(false);
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(pad, px(0.012f), pad, px(0.05f));
+        body.setPadding(pad, px(0.01f), pad, px(0.03f));
         sv.addView(body, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         col.addView(sv, new LinearLayout.LayoutParams(
@@ -2863,9 +3627,8 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
                 : View.IMPORTANT_FOR_ACCESSIBILITY_AUTO;
         if (column != null) {
             column.setImportantForAccessibility(below);
-            // WebView 的虚拟可访问性节点不会可靠地跟着父标记走；整页覆盖时直接不显示底层，
-            // 否则读屏和自动验收仍能点到被盖住的文章链接。
-            column.setVisibility(covered ? View.INVISIBLE : View.VISIBLE);
+            // 仅整页不透明页面覆盖时隐藏底层；底部半透明菜单展开时保留底层页面可见，避免黑屏割裂感
+            column.setVisibility(page ? View.INVISIBLE : View.VISIBLE);
         }
         for (BrowserWebView w : tabs) {
             if (w != null) w.setImportantForAccessibility(below);
@@ -2897,14 +3660,23 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         });
     }
 
+    private void addRowRipple(View row) {
+        GradientDrawable mask = new GradientDrawable();
+        mask.setColor(Color.WHITE);
+        mask.setCornerRadius(px(0.01f));
+        row.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x1EFFFFFF), null, mask));
+    }
+
     private View pageRow(String title, String sub, String right, boolean danger,
                          View.OnClickListener click, View.OnClickListener rightClick) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, px(0.009f), 0, px(0.009f));
+        row.setPadding(px(0.008f), px(0.007f), px(0.004f), px(0.007f));
         if (click != null) {
-            pressable(row);
+            addRowRipple(row);
+            row.setClickable(true);
             row.setOnClickListener(click);
         }
 
@@ -2969,8 +3741,8 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         TextView t = new TextView(this);
         t.setText(text);
         t.setTextColor(0xFF8A98A8);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(30f / 2880f));
-        t.setPadding(px(0.01f), px(0.014f), 0, px(0.005f));
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(28f / 2880f));
+        t.setPadding(px(0.008f), px(0.01f), 0, px(0.004f));
         return t;
     }
 
@@ -3069,7 +3841,7 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         chip.setGravity(Gravity.CENTER);
         chip.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(30f / 2880f));
         chip.setTextColor(selected ? 0xFFC6E6CC : 0xFFAFBAC5);
-        chip.setContentDescription("返回按钮隐藏 " + label);
+        chip.setContentDescription(label);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(selected ? 0xFF26372B : 0xFF171C22);
         bg.setCornerRadius(px(0.006f));
@@ -3085,7 +3857,8 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, px(0.008f), 0, px(0.008f));
+        row.setPadding(px(0.008f), px(0.007f), px(0.004f), px(0.007f));
+        addRowRipple(row);
         LinearLayout text = new LinearLayout(this);
         text.setOrientation(LinearLayout.VERTICAL);
         TextView label = new TextView(this);
@@ -3109,10 +3882,21 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         toggle.setMinimumWidth(px(0.075f));
         toggle.setMinimumHeight(px(0.045f));
         toggle.setContentDescription(title);
+        int[][] states = new int[][]{
+                new int[]{android.R.attr.state_checked},
+                new int[]{}
+        };
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            toggle.setThumbTintList(new android.content.res.ColorStateList(states,
+                    new int[]{0xFF8EC5FF, 0xFFB0BCC9}));
+            toggle.setTrackTintList(new android.content.res.ColorStateList(states,
+                    new int[]{0xFF2B4D6F, 0xFF28323E}));
+        }
         toggle.setChecked(checked);
         toggle.setOnCheckedChangeListener(listener);
+        row.setClickable(true);
         row.setOnClickListener(v -> toggle.setChecked(!toggle.isChecked()));
-        toggle.setSwitchMinWidth(px(0.04f));
+        toggle.setSwitchMinWidth(px(0.045f));
         row.addView(toggle, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, px(0.05f)));
         View divider = new View(this);
@@ -3135,26 +3919,59 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
                 new View.OnClickListener() {
                     @Override public void onClick(View v) { showEnginePage(); }
                 }, null));
-        body.addView(pageRow("网页版本", desktop ? "桌面版" : "手机版", "切换", false,
+        final View uaRow = pageRow("网页版本", desktop ? "桌面版" : "手机版", "切换", false,
                 new View.OnClickListener() {
                     @Override public void onClick(View v) {
                         BrowserWebView cur = activeTab();
-                        if (cur != null) cur.setDesktopUa(!cur.isDesktopUa());
-                        showSettings();
+                        if (cur != null) {
+                            boolean next = !cur.isDesktopUa();
+                            cur.setDesktopUa(next);
+                            showStatus(next ? "桌面版网页" : "手机版网页", 1400);
+                            ViewGroup inner = (ViewGroup) ((ViewGroup) v).getChildAt(0);
+                            if (inner != null && inner.getChildCount() > 1
+                                    && inner.getChildAt(1) instanceof TextView) {
+                                ((TextView) inner.getChildAt(1)).setText(next ? "桌面版" : "手机版");
+                            }
+                        }
                     }
-                }, null));
+                }, null);
+        body.addView(uaRow);
+        body.addView(pageToggleRow("边缘滑动与下拉手势", "左右边缘滑动后退/前进，顶部下拉刷新", gesturesEnabled,
+                new android.widget.CompoundButton.OnCheckedChangeListener() {
+                    @Override public void onCheckedChanged(android.widget.CompoundButton b, boolean checked) {
+                        if (gesturesEnabled != checked) {
+                            gesturesEnabled = checked;
+                            saveUiState();
+                            applyGesturesToAllTabs();
+                            showStatus(checked ? "滑动手势已开启" : "滑动手势已关闭", 1500);
+                        }
+                    }
+                }));
 
         body.addView(pageLabel("显示"));
+        body.addView(makeZoomPresetRow());
+        body.addView(pageToggleRow("多标签顶栏", "打开多个标签时在工具条下方显示切换条", tabStripEnabled,
+                new android.widget.CompoundButton.OnCheckedChangeListener() {
+                    @Override public void onCheckedChanged(android.widget.CompoundButton b, boolean checked) {
+                        if (tabStripEnabled != checked) {
+                            tabStripEnabled = checked;
+                            saveUiState();
+                            refreshTabStrip();
+                            showStatus(checked ? "多标签顶栏已开启" : "多标签顶栏已关闭", 1500);
+                        }
+                    }
+                }));
+        // 开关就地切换，不销毁重建整个设置页，保留原生开关滑动动效且不闪跳
         body.addView(pageToggleRow("夜间模式", "对网页套用深色配色", nightMode,
                 new android.widget.CompoundButton.OnCheckedChangeListener() {
                     @Override public void onCheckedChanged(android.widget.CompoundButton b, boolean checked) {
-                        if (nightMode != checked) { toggleNightMode(); showSettings(); }
+                        if (nightMode != checked) toggleNightMode();
                     }
                 }));
         body.addView(pageToggleRow("无图模式", "减少网页图片流量", noImageMode,
                 new android.widget.CompoundButton.OnCheckedChangeListener() {
                     @Override public void onCheckedChanged(android.widget.CompoundButton b, boolean checked) {
-                        if (noImageMode != checked) { toggleNoImage(); showSettings(); }
+                        if (noImageMode != checked) toggleNoImage();
                     }
                 }));
         body.addView(pageToggleRow("广告过滤", AdBlock.blockedCount() + " 个请求已拦截",
@@ -3165,7 +3982,7 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
                             saveUiState();
                             BrowserWebView cur = activeTab();
                             if (cur != null && !cur.isHomePage()) cur.reload();
-                            showSettings();
+                            showStatus(checked ? "广告过滤已开启" : "广告过滤已关闭", 1500);
                         }
                     }
                 }));
@@ -3200,6 +4017,65 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
                 new View.OnClickListener() {
                     @Override public void onClick(View v) { showAbout(); }
                 }, null));
+    }
+
+    private View makeZoomPresetRow() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(px(0.008f), px(0.007f), px(0.004f), px(0.007f));
+
+        LinearLayout text = new LinearLayout(this);
+        text.setOrientation(LinearLayout.VERTICAL);
+        TextView label = new TextView(this);
+        label.setText("网页字号");
+        label.setTextColor(0xFFE6E9F0);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(37f / 2880f));
+        text.addView(label);
+        TextView sub = new TextView(this);
+        sub.setText("调整外站正文字号倍率（不影响首屏）");
+        sub.setTextColor(0xFF98A5B3);
+        sub.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(30f / 2880f));
+        sub.setPadding(0, px(0.003f), 0, 0);
+        text.addView(sub);
+        row.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        LinearLayout chips = new LinearLayout(this);
+        chips.setOrientation(LinearLayout.HORIZONTAL);
+        chips.setGravity(Gravity.CENTER_VERTICAL);
+        final TextView[] views = new TextView[TEXT_ZOOM_PRESETS.length];
+        for (int i = 0; i < TEXT_ZOOM_PRESETS.length; i++) {
+            final int idx = i;
+            final int zoom = TEXT_ZOOM_PRESETS[i];
+            final TextView chip = settingChoice(zoom + "%", webTextZoom == zoom, v -> {
+                setWebTextZoom(zoom);
+                for (int k = 0; k < views.length; k++) {
+                    boolean sel = (k == idx);
+                    views[k].setTextColor(sel ? 0xFFC6E6CC : 0xFFAFBAC5);
+                    GradientDrawable bg = new GradientDrawable();
+                    bg.setColor(sel ? 0xFF26372B : 0xFF171C22);
+                    bg.setCornerRadius(px(0.006f));
+                    bg.setStroke(Math.max(1, px(1f / 2880f)), sel ? 0xFF4B7654 : 0xFF29313A);
+                    views[k].setBackground(bg);
+                }
+            });
+            chip.setContentDescription("网页字号 " + zoom + "%");
+            views[i] = chip;
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(0.068f), px(0.044f));
+            if (i > 0) lp.leftMargin = px(0.005f);
+            chips.addView(chip, lp);
+        }
+        row.addView(chips, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        View divider = new View(this);
+        divider.setBackgroundColor(0xFF1B2129);
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        wrap.addView(row);
+        wrap.addView(divider, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, px(1f / 2880f))));
+        return wrap;
     }
 
     private void showEnginePage() {
@@ -3287,20 +4163,34 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
 
         TextView cancel = new TextView(this);
         cancel.setText("取消");
-        cancel.setTextColor(0xFF9AA6B4);
-        cancel.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(38f / 2880f));
-        cancel.setPadding(px(0.02f), px(0.008f), px(0.02f), px(0.008f));
+        cancel.setTextColor(0xFFB6C2CF);
+        cancel.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(36f / 2880f));
+        cancel.setGravity(Gravity.CENTER);
+        cancel.setPadding(px(0.022f), px(0.01f), px(0.022f), px(0.01f));
+        GradientDrawable cancelBg = new GradientDrawable();
+        cancelBg.setColor(0xFF232B36);
+        cancelBg.setCornerRadius(px(0.012f));
+        cancel.setBackground(cancelBg);
         pressable(cancel);
         cancel.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { dlg.dismiss(); }
         });
-        btns.addView(cancel);
+        LinearLayout.LayoutParams cancelLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cancelLp.rightMargin = px(0.012f);
+        btns.addView(cancel, cancelLp);
 
         TextView ok = new TextView(this);
         ok.setText(okText);
-        ok.setTextColor(0xFFE07070);
-        ok.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(38f / 2880f));
-        ok.setPadding(px(0.03f), px(0.008f), px(0.01f), px(0.008f));
+        ok.setTextColor(0xFFFFB4B4);
+        ok.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(36f / 2880f));
+        ok.setGravity(Gravity.CENTER);
+        ok.setPadding(px(0.024f), px(0.01f), px(0.024f), px(0.01f));
+        GradientDrawable okBg = new GradientDrawable();
+        okBg.setColor(0xFF3A1F25);
+        okBg.setStroke(Math.max(1, px(1.5f / 2880f)), 0xFF6B343E);
+        okBg.setCornerRadius(px(0.012f));
+        ok.setBackground(okBg);
         pressable(ok);
         ok.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -3333,6 +4223,8 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         // Change WebView bounds once. Only the chrome animates after the layout switch.
         toolbar.setVisibility(on ? View.GONE : View.VISIBLE);
         toolbarHandle.setVisibility(on ? View.VISIBLE : View.GONE);
+        refreshTabStrip();
+        syncChromeTopOffsets();
         if (motionEnabled()) {
             if (on) {
                 toolbarHandle.setAlpha(0.74f);
@@ -3550,8 +4442,10 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         web.setBridge(bridge);
         web.setListener(this);
         web.configure();
-        // 无图模式下新开的标签也要跟着省流量
+        // 无图模式下新开的标签也要跟着省流量；同步应用字号和手势设置
         web.getSettings().setBlockNetworkImage(noImageMode);
+        web.setGesturesEnabled(gesturesEnabled);
+        applyTextZoom(web);
         web.setFindListener(new WebView.FindListener() {
             @Override
             public void onFindResultReceived(int activeMatchOrdinal, int numberOfMatches,
@@ -3560,9 +4454,11 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
                 findTotal = numberOfMatches;
                 if (numberOfMatches == 0) {
                     findCountText.setText("无结果");
+                    findCountText.setTextColor(0xFFF09494);
                 } else {
                     // activeMatchOrdinal 是从 0 开始的，显示成 1/2 更符合直觉
                     findCountText.setText((activeMatchOrdinal + 1) + "/" + numberOfMatches);
+                    findCountText.setTextColor(0xFF8EC5FF);
                 }
             }
         });
@@ -3597,6 +4493,7 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         web.setVisibility(View.VISIBLE);
         web.onResume();
         web.requestFocus();
+        updateToolbarState();
     }
 
     /** 打开一个新标签页并加载 url */
@@ -3689,33 +4586,108 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         pushHomeData();
     }
 
+    private EditText styledDialogInput(String text, String desc, int inputType) {
+        EditText et = new EditText(this);
+        et.setSingleLine(true);
+        et.setText(text);
+        et.setContentDescription(desc);
+        et.setInputType(inputType);
+        et.setTextColor(0xFFE8EDF2);
+        et.setHintTextColor(0xFF7A8794);
+        et.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(36f / 2880f));
+        et.setPadding(px(0.012f), 0, px(0.012f), 0);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xFF10161E);
+        bg.setCornerRadius(px(0.01f));
+        bg.setStroke(Math.max(1, px(1.5f / 2880f)), 0xFF2E3B4B);
+        et.setBackground(bg);
+        return et;
+    }
+
+    /** 首页「+ 添加网站」：手动添加快捷网站到首页常用网格 */
+    void addFavoriteFromHome() {
+        int pad = px(0.018f);
+        LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL); box.setPadding(pad, pad, pad, pad);
+        GradientDrawable bg = new GradientDrawable(); bg.setColor(0xFF18212B); bg.setCornerRadius(px(0.014f));
+        bg.setStroke(Math.max(2, px(2f / 2880f)), 0xFF2D3947); box.setBackground(bg);
+        TextView title = new TextView(this); title.setText("添加常用网站"); title.setTextColor(0xFFF2F4F8);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(44f / 2880f)); box.addView(title);
+        box.addView(pageLabel("站点名称（可选）"));
+        EditText nameIn = styledDialogInput("", "新站点名称", InputType.TYPE_CLASS_TEXT);
+        nameIn.setHint("留空则自动使用域名");
+        box.addView(nameIn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(0.048f)));
+        box.addView(pageLabel("网址"));
+        EditText urlIn = styledDialogInput("", "新站点网址",
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        urlIn.setHint("例如 example.com 或 https://...");
+        box.addView(urlIn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(0.048f)));
+        AlertDialog dialog = new AlertDialog.Builder(this).setView(box).create();
+        LinearLayout actions = new LinearLayout(this); actions.setGravity(Gravity.END); actions.setPadding(0, pad, 0, 0);
+        LinearLayout.LayoutParams cancelLp = new LinearLayout.LayoutParams(px(0.085f), px(0.046f));
+        cancelLp.rightMargin = px(0.01f);
+        actions.addView(updateActionButton("取消", v -> dialog.dismiss()), cancelLp);
+        TextView addBtn = updateActionButton("添加", v -> {
+            String value = urlIn.getText().toString().trim();
+            if (value.isEmpty()) { urlIn.setError("请输入网址"); urlIn.requestFocus(); return; }
+            if (!value.contains("://")) value = "https://" + value;
+            if (!SiteStore.isHttpUrl(value)) { urlIn.setError("请输入有效网址"); urlIn.requestFocus(); return; }
+            if (!store.addFavorite(value)) {
+                showStatus(getString(R.string.fav_limit, SiteStore.MAX_FAVORITES), 2000);
+                return;
+            }
+            String custom = nameIn.getText().toString().trim();
+            if (!custom.isEmpty()) store.rename(value, custom, value);
+            pushHomeData();
+            updateToolbarState();
+            dialog.dismiss();
+            showStatus("已添加到首页", 1600);
+        });
+        GradientDrawable addBg = new GradientDrawable();
+        addBg.setColor(0xFF224262);
+        addBg.setStroke(Math.max(1, px(1.5f / 2880f)), 0xFF4C86BD);
+        addBg.setCornerRadius(px(0.012f));
+        addBtn.setBackground(addBg);
+        addBtn.setTextColor(0xFFD9EEFF);
+        actions.addView(addBtn, new LinearLayout.LayoutParams(px(0.085f), px(0.046f)));
+        box.addView(actions); dialog.show(); styleDialog(dialog, 1520f);
+        urlIn.requestFocus();
+    }
+
     /** 长按卡片「编辑」：改名字 / 改网址，位置不变 */
     void editFavoriteFromHome(final String url) {
         String canonical = SiteStore.canonical(url);
-        int pad = px(0.016f);
-        LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL);box.setPadding(pad,pad,pad,pad);
-        GradientDrawable bg = new GradientDrawable();bg.setColor(0xFF18212B);bg.setCornerRadius(px(0.012f));box.setBackground(bg);
-        TextView title = new TextView(this);title.setText("编辑站点");title.setTextColor(0xFFF2F4F8);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_PX,px(42f/2880f));box.addView(title);
+        int pad = px(0.018f);
+        LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL); box.setPadding(pad, pad, pad, pad);
+        GradientDrawable bg = new GradientDrawable(); bg.setColor(0xFF18212B); bg.setCornerRadius(px(0.014f));
+        bg.setStroke(Math.max(2, px(2f / 2880f)), 0xFF2D3947); box.setBackground(bg);
+        TextView title = new TextView(this); title.setText("编辑站点"); title.setTextColor(0xFFF2F4F8);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(44f / 2880f)); box.addView(title);
         box.addView(pageLabel("站点名称"));
-        EditText nameIn = new EditText(this);nameIn.setSingleLine(true);nameIn.setText(displayName(url));nameIn.setContentDescription("站点名称");
-        nameIn.setTextColor(0xFFE6E9F0);nameIn.setTextSize(TypedValue.COMPLEX_UNIT_PX,px(38f/2880f));
-        box.addView(nameIn,new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,px(0.041f)));
+        EditText nameIn = styledDialogInput(displayName(url), "站点名称", InputType.TYPE_CLASS_TEXT);
+        box.addView(nameIn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(0.048f)));
         box.addView(pageLabel("网址"));
-        EditText urlIn = new EditText(this);urlIn.setSingleLine(true);urlIn.setText(canonical);urlIn.setContentDescription("站点网址");
-        urlIn.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI);
-        urlIn.setTextColor(0xFFE6E9F0);urlIn.setTextSize(TypedValue.COMPLEX_UNIT_PX,px(36f/2880f));
-        box.addView(urlIn,new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,px(0.041f)));
+        EditText urlIn = styledDialogInput(canonical, "站点网址",
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        box.addView(urlIn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(0.048f)));
         AlertDialog dialog = new AlertDialog.Builder(this).setView(box).create();
-        LinearLayout actions = new LinearLayout(this);actions.setGravity(Gravity.END);actions.setPadding(0,pad,0,0);
-        actions.addView(updateActionButton("取消",v -> dialog.dismiss()),new LinearLayout.LayoutParams(px(0.075f),px(0.044f)));
-        actions.addView(updateActionButton("保存",v -> {
+        LinearLayout actions = new LinearLayout(this); actions.setGravity(Gravity.END); actions.setPadding(0, pad, 0, 0);
+        LinearLayout.LayoutParams cancelLp = new LinearLayout.LayoutParams(px(0.085f), px(0.046f));
+        cancelLp.rightMargin = px(0.01f);
+        actions.addView(updateActionButton("取消", v -> dialog.dismiss()), cancelLp);
+        TextView saveBtn = updateActionButton("保存", v -> {
             String value = urlIn.getText().toString().trim();
-            if(!value.contains("://")) value = "https://"+value;
-            if(!SiteStore.isHttpUrl(value)) { urlIn.setError("请输入有效网址");urlIn.requestFocus();return; }
-            store.rename(url,nameIn.getText().toString().trim(),value);pushHomeData();dialog.dismiss();showStatus("站点已保存",1600);
-        }),new LinearLayout.LayoutParams(px(0.075f),px(0.044f)));
-        box.addView(actions);dialog.show();styleDialog(dialog,1520f);
+            if (!value.contains("://")) value = "https://" + value;
+            if (!SiteStore.isHttpUrl(value)) { urlIn.setError("请输入有效网址"); urlIn.requestFocus(); return; }
+            store.rename(url, nameIn.getText().toString().trim(), value); pushHomeData(); dialog.dismiss(); showStatus("站点已保存", 1600);
+        });
+        GradientDrawable saveBg = new GradientDrawable();
+        saveBg.setColor(0xFF224262);
+        saveBg.setStroke(Math.max(1, px(1.5f / 2880f)), 0xFF4C86BD);
+        saveBg.setCornerRadius(px(0.012f));
+        saveBtn.setBackground(saveBg);
+        saveBtn.setTextColor(0xFFD9EEFF);
+        actions.addView(saveBtn, new LinearLayout.LayoutParams(px(0.085f), px(0.046f)));
+        box.addView(actions); dialog.show(); styleDialog(dialog, 1520f);
     }
 
     private void showEnginePicker() { showEnginePage(); }
@@ -3808,6 +4780,16 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         // 车机的物理键盘 / 遥控器只会发 KEYCODE_ENTER，很多 WebView 机型上 IME 不会
         // 触发 onEditorAction，光靠 setOnEditorActionListener 会出现「字打进去了但没跳转」。
         if (addr != null && addr.hasFocus()) {
+            if (event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
+                if (event.getAction() == KeyEvent.ACTION_UP) {
+                    hideAddrSuggest();
+                    hideKeyboard();
+                    addr.clearFocus();
+                    BrowserWebView cur = activeTab();
+                    if (cur != null) cur.requestFocus();
+                }
+                return true;
+            }
             boolean enter = event.getAction() == KeyEvent.ACTION_DOWN
                     && (event.getKeyCode() == KeyEvent.KEYCODE_ENTER
                     || event.getKeyCode() == KeyEvent.KEYCODE_NUMPAD_ENTER);
@@ -3855,19 +4837,38 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
     @Override
     public void onProgress(BrowserWebView web, int progress) {
         if (!isActiveTab(web) || loadBar == null) return;
-        int screenW = getResources().getDisplayMetrics().widthPixels;
-        ViewGroup.LayoutParams lp = loadBar.getLayoutParams();
-        lp.width = Math.max(0, (int) (screenW * (progress / 100f)));
-        loadBar.setLayoutParams(lp);
+        float target = Math.max(0f, Math.min(1f, progress / 100f));
+        loadBar.animate().cancel();
         loadBar.setAlpha(1f);
         if (progress >= 100) {
-            loadBar.animate().alpha(0f).setStartDelay(200).setDuration(220).start();
+            if (motionEnabled()) {
+                loadBar.animate().scaleX(1f).setStartDelay(0).setDuration(110)
+                        .setInterpolator(MOTION_ENTER)
+                        .withEndAction(() -> {
+                            if (loadBar == null) return;
+                            loadBar.animate().alpha(0f).setStartDelay(120).setDuration(200)
+                                    .withEndAction(() -> {
+                                        if (loadBar != null) loadBar.setScaleX(0f);
+                                    }).start();
+                        }).start();
+            } else {
+                loadBar.setScaleX(0f);
+                loadBar.setAlpha(0f);
+            }
+            return;
+        }
+        if (motionEnabled()) {
+            loadBar.animate().scaleX(target).setStartDelay(0).setDuration(90)
+                    .setInterpolator(MOTION_ENTER).withEndAction(null).start();
+        } else {
+            loadBar.setScaleX(target);
         }
     }
 
     @Override
     public void onPageLoading(BrowserWebView web, boolean loading) {
         if (!isActiveTab(web)) return;
+        setReloadLoadingState(loading && !web.isHomePage());
         if (loading) {
             // 有时间上限：页面一直不 onPageFinished 也不会把加载提示糊在屏幕上
             showStatus(getString(R.string.loading), LOADING_TIMEOUT_MS);
@@ -3892,6 +4893,7 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         // 首屏画出来了就收掉提示：挡着画面不让看才是最慢的体验
         hideStatus();
         applyNightMode(web);
+        applyTextZoom(web);
         if (web.isHomePage()) pushHomeData();
         updateToolbarState();
         // 页面稳定 0.8s 后抓一张缩略图，切标签时卡片里就有画面
@@ -4027,9 +5029,21 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
 
     @Override
     public void onBackPressed() {
+        if (sheetLayer != null && sheetLayer.getVisibility() == View.VISIBLE) {
+            hideSheet();
+            return;
+        }
         // 整页（历史/书签/下载/标签/设置）先关页面
         if (pageVisible()) {
             closePage();
+            return;
+        }
+        if (findBar != null && findBar.getVisibility() == View.VISIBLE) {
+            hideFindBar();
+            return;
+        }
+        if (toolbarHidden) {
+            setFullscreen(false);
             return;
         }
         // 正常情况下返回键在 dispatchKeyEvent 里就被处理掉了，这里只是兜底

@@ -1,44 +1,46 @@
 /*!
- * 车机浏览器 — 首屏样式（B 线 v2）
+ * 车览浏览器 — 首屏样式
  *
- * 版面（从上到下）：品牌行 → 大搜索框 → 常用（7 列网格）→ 最近（7 列网格）→ 提示
- *
- * 尺寸全部用 vw：viewport 宽 = 屏幕物理宽，与 density 无关。
- * 160dpi 和 240dpi 下瓦片物理尺寸一致（px 会随 density 二次放大，via-car-2880 踩过）。
- *
- * 与上游 v1 的差别：
- *   1) 搜索框从中间挪到最上 —— 车机进来第一件事通常是搜点什么，不用先往下找；
- *   2) 卡片从 104~168px 放大到 10vw（2880 上 288px），7 列，一屏能看清；
- *   3) **修掉 logo 与首字母重叠**：has-icon 时把首字母层整个 display:none，
- *      上游只换了背景色没隐藏文字，于是大字和 logo 叠在一起。
+ * 尺寸全部采用 vw 量纲：viewport 宽 = 屏幕物理宽，与 density 无关。
+ * 160dpi 和 240dpi 下瓦片物理尺寸保持一致，且首帧即定型无闪跳。
  */
 
 :root {
-  --cell: 11.5vw;           /* 一个瓦片（含图标方块）的宽度 */
-  --gap: 1.6vw;             /* 瓦片间隔 */
-  --radius: 1.35vw;         /* 全站统一的圆角 */
+  --cell: 10.5vw;           /* 7 列瓦片单格宽度（2880 上约 302px） */
+  --gap: 2.2vw;             /* 瓦片间隔（2880 上约 63px） */
+  --radius: 1.45vw;         /* 卡片圆角 */
   --bg: #0B0E12;
   --card: #161B22;
   --card-hi: #1F2733;
   --text: #E8EDF2;
   --dim: #8B95A5;
   --line: #232B36;
-  --accent: #22C55E;
+  --accent: #3F8CE0;
+  --accent-green: #22C55E;
 }
 
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
 
 html, body {
-  margin: 0; padding: 0; min-height: 100%;
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  min-height: 100%;
   background: var(--bg);
   color: var(--text);
   font-family: -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
   overflow-x: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 body {
   background:
-    radial-gradient(120% 70% at 50% 0%, #14201a 0%, rgba(11, 14, 18, 0) 58%),
+    radial-gradient(110% 65% at 50% 0%, #121B26 0%, rgba(11, 14, 18, 0) 62%),
     var(--bg);
 }
 
@@ -46,10 +48,12 @@ body {
 
 .page {
   width: 100%;
-  padding: 2.6vw 0 1.2vw;
+  min-height: 100vh;
+  padding: 1.6vw 0 2.4vw;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
 }
 
 .block {
@@ -57,42 +61,42 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-top: 1.8vw;
+  margin-top: 0;
 }
 
-.block-title {
-  font-size: 1.05vw;
-  font-weight: 600;
-  letter-spacing: .25vw;
-  color: #5F6B7C;
-  margin-bottom: .9vw;
-  text-transform: uppercase;
+/* 搜索栏与标题已收敛至原生顶部工具条，DOM 节点保留以兼容上游桥接 */
+.search-block,
+.block-title,
+.hint {
+  display: none !important;
 }
 
 .grid {
   display: grid;
   grid-template-columns: repeat(7, var(--cell));
-  gap: var(--gap);
+  column-gap: var(--gap);
+  row-gap: 2.3vw;
   justify-content: center;
   max-width: 100%;
 }
 
 .empty {
   margin: 1.2vw 0 0;
-  font-size: 1.2vw;
+  font-size: 1.25vw;
   color: var(--dim);
   text-align: center;
-  line-height: 1.7;
+  line-height: 1.75;
 }
 
 /* -------------------------------------------------------------- 卡片 -- */
 
 .site {
+  position: relative;
   width: var(--cell);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: .9vw;
+  gap: 0.78vw;
   padding: 0;
   border: 0;
   background: none;
@@ -100,230 +104,290 @@ body {
   font: inherit;
   text-decoration: none;
   cursor: pointer;
-  transition: transform .12s ease-out;
+  touch-action: manipulation;
+  transition: transform 150ms cubic-bezier(.2, .8, .2, 1);
 }
 
-.site:active,
-.site:hover { transform: translateY(-.35vw); }
+.site:active {
+  transform: scale(.955);
+}
+
+.site:hover {
+  transform: translateY(-.22vw);
+}
 
 .icon {
   position: relative;
   width: 100%;
   aspect-ratio: 1 / 1;
   border-radius: var(--radius);
-  /* 卡片底：按域名派生的低饱和渐变（同一站点每次同色），比一片死板的深灰有质感 */
-  background: linear-gradient(158deg, var(--tint-top, #1A222C) 0%, var(--tint-bottom, #10151C) 100%);
-  border: 1px solid rgba(255, 255, 255, .07);
+  /* 按域名派生的低饱和柔光渐变，配合细腻内高光边缘，视觉统一且柔和 */
+  background: linear-gradient(155deg, var(--tint-top, #1B232E) 0%, var(--tint-bottom, #11161E) 100%);
+  border: 1px solid rgba(255, 255, 255, .09);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .08),
+    0 .36vw 1.0vw rgba(0, 0, 0, .34);
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  transition: background .12s ease-out, border-color .12s ease-out, box-shadow .12s ease-out, transform .12s ease-out;
+  transition:
+    background 140ms ease-out,
+    border-color 140ms ease-out,
+    box-shadow 140ms ease-out,
+    transform 140ms ease-out;
 }
 
 .site:hover .icon,
 .site:active .icon {
-  background: var(--card-hi);
-  border-color: #35503F;
-  box-shadow: 0 0 0 .12vw rgba(34, 197, 94, .25);
+  border-color: rgba(119, 184, 232, .45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .14),
+    0 .45vw 1.2vw rgba(0, 0, 0, .42),
+    0 0 0 .12vw rgba(63, 140, 224, .22);
 }
 
-/* 首字母兜底：做成圆形徽章，而不是一个孤零零的字浮在色块上 */
+/* 首字母兜底：居中圆形徽章 */
 .icon .initial {
   position: absolute;
-  width: 56%;
-  height: 56%;
+  width: 50%;
+  height: 50%;
   border-radius: 50%;
-  background: rgba(255, 255, 255, .13);
-  border: 1px solid rgba(255, 255, 255, .10);
+  background: rgba(255, 255, 255, .12);
+  border: 1px solid rgba(255, 255, 255, .12);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: calc(var(--cell) * 0.26);
+  font-size: calc(var(--cell) * 0.24);
   font-weight: 600;
   line-height: 1;
-  color: #fff;
+  color: #F2F5F9;
   text-transform: uppercase;
 }
 
 .icon img {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  inset: 18%;
+  width: 64%;
+  height: 64%;
   object-fit: contain;
+  border-radius: 18%;
   display: none;
   z-index: 1;
+  pointer-events: none;
 }
 
-/* 有 logo：图标直接铺满整格 —— 做成 iOS 桌面那种「图标即卡片」，
-   而不是「大色块里再套一张小图」的双层方块 */
-.icon.has-icon {
-  background: transparent;
-  border-color: transparent;
-}
 .icon.has-icon img {
   display: block;
-  border-radius: var(--radius);
-}
-.site:hover .icon.has-icon {
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-  filter: brightness(1.12);
+  box-shadow: 0 .18vw .55vw rgba(0, 0, 0, .26);
 }
 
-/* ↓↓↓ 这一行就是「文字 + logo 重叠」的修复 ↓↓↓
-   has-icon 表示 logo 真的加载成功了，此时把首字母层整个拿掉。
-   上游这里只写了 background，文字还在，于是大字母和 logo 叠成一团。 */
-.icon.has-icon .initial { display: none; }
+.icon.has-icon .initial {
+  display: none;
+}
 
 .icon.plain {
-  background: transparent;
-  border-style: dashed;
-  border-color: #333C52;
+  background: rgba(255, 255, 255, .02);
+  border: 1.5px dashed #323D4E;
+  box-shadow: none;
 }
 
-.site:hover .icon.plain { border-color: var(--accent); background: rgba(34, 197, 94, .10); }
+.site:hover .icon.plain,
+.site:active .icon.plain {
+  border-color: var(--accent);
+  background: rgba(63, 140, 224, .10);
+  box-shadow: none;
+}
 
-.icon.plain svg { width: 34%; height: 34%; }
+.icon.plain svg {
+  width: 34%;
+  height: 34%;
+}
 
-.icon.plain svg * { stroke: var(--dim); }
-.site:hover .icon.plain svg * { stroke: var(--accent); }
+.icon.plain svg * {
+  stroke: var(--dim);
+}
+
+.site:hover .icon.plain svg *,
+.site:active .icon.plain svg * {
+  stroke: #8EC5FF;
+}
+
+.site.add-site .name {
+  color: #98A6B5;
+}
+
+.site.add-site:hover .name,
+.site.add-site:active .name {
+  color: #DCE9F7;
+}
+
+.grid.editing .site.add-site,
+.grid.editing .site[data-more] {
+  animation: none;
+}
 
 .name {
   width: 100%;
-  font-size: 1.05vw;
+  font-size: 1.26vw;
+  font-weight: 500;
   line-height: 1.3;
   text-align: center;
-  color: var(--text);
+  color: #DCE3EA;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* 正在调整位置的那一张 */
+/* 遥控器移动模式中的卡片 */
 .site.moving .icon {
-  border-color: var(--accent);
+  border-color: var(--accent-green);
   background: rgba(34, 197, 94, .16);
   box-shadow: 0 0 0 .2vw rgba(34, 197, 94, .22);
 }
 
-.site.moving .name { color: var(--accent); font-weight: 600; }
+.site.moving .name {
+  color: var(--accent-green);
+  font-weight: 600;
+}
 
-/* 拖动排序中的那张卡片：抬高、描绿边、跟着手指走 */
+/* 拖动排序中的卡片：脱离指针命中以便探测下方卡片，抬高并跟手 */
 .site.dragging {
-  z-index: 10;
-  transition: none;
+  z-index: 20;
+  transition: none !important;
+  animation: none !important;
+  pointer-events: none;
 }
 
 .site.dragging .icon {
-  border-color: var(--accent);
-  box-shadow: 0 1.2vw 2.4vw rgba(0, 0, 0, .55), 0 0 0 .18vw rgba(34, 197, 94, .35);
-  transform: scale(1.05);
+  border-color: #6BB4F5;
+  box-shadow:
+    0 1.4vw 2.8vw rgba(0, 0, 0, .62),
+    0 0 0 .18vw rgba(107, 180, 245, .42);
 }
 
-.site.dragging .name { color: var(--accent); }
+.site.dragging .name {
+  color: #9DD4FF;
+}
 
-/* ------------------------------------------------------------- 搜索框 -- */
+.site.dragging .minus {
+  opacity: 0;
+}
 
-.search-block {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
+/* ------------------------------------------------- 编辑模式（长按进入） -- */
+
+.grid.editing .site {
+  animation: wiggle 0.3s ease-in-out infinite alternate;
+  touch-action: none;
+}
+
+.grid.editing .site:active,
+.grid.editing .site:hover {
+  transform: none;
+}
+
+@keyframes wiggle {
+  from { transform: rotate(-0.55deg); }
+  to   { transform: rotate(0.55deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grid.editing .site {
+    animation: none;
+  }
+  .site, .icon, .edit-bar {
+    transition: none;
+  }
+}
+
+/* 左上角删除按钮：增大点击热区并加描边，防误触 */
+.minus {
+  position: absolute;
+  top: -0.65vw;
+  left: -0.65vw;
+  width: 2.65vw;
+  height: 2.65vw;
+  border-radius: 50%;
+  background: #E5484D;
+  border: 2px solid #0B0E12;
+  color: #fff;
+  display: none;
   align-items: center;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: .7vw;
-  font-size: 1.3vw;
-  font-weight: 600;
-  letter-spacing: .3vw;
-  color: #8B95A5;
-  margin-bottom: 1vw;
-}
-
-.brand-mark {
-  width: 2.5vw;
-  height: 2.5vw;
-  color: var(--accent);
-}
-
-.search {
-  width: var(--search-w, 56vw);
-  max-width: 92vw;
-  height: var(--search-h, 4.4vw);
-  display: flex;
-  align-items: center;
-  gap: 1vw;
-  padding: 0 2vw;
-  border-radius: 999px;
-  background: var(--card);
-  border: 2px solid var(--line);
-  transition: border-color .15s ease-out, background .15s ease-out;
-}
-
-.search:focus-within { border-color: var(--accent); background: #1A222C; }
-
-.search svg { flex: 0 0 auto; width: 2.1vw; height: 2.1vw; }
-.search svg * { stroke: var(--dim); }
-.search:focus-within svg * { stroke: var(--accent); }
-
-.search input {
-  flex: 1 1 auto;
-  min-width: 0;
-  height: 100%;
-  border: 0;
-  outline: 0;
-  background: none;
-  color: var(--text);
-  font: inherit;
-  font-size: var(--search-font, 1.8vw);
-}
-
-.search input::placeholder { color: #5D6678; }
-
-.engines {
-  display: none;   /* 首页不显示，改在 App「设置 → 搜索引擎」里选 */
-  display: flex;
-  align-items: center;
-  gap: .6vw;
-  margin-top: .7vw;
-}
-
-.engine {
-  padding: .45vw 1.2vw;
-  border-radius: 999px;
-  border: 1px solid transparent;
-  background: none;
-  color: var(--dim);
-  font: inherit;
-  font-size: .95vw;
+  justify-content: center;
+  box-shadow: 0 0.24vw 0.7vw rgba(0, 0, 0, .55);
+  z-index: 4;
   cursor: pointer;
 }
 
-.engine:hover { color: var(--text); background: rgba(255, 255, 255, .06); }
-
-.engine.on {
-  color: var(--accent);
-  border-color: rgba(34, 197, 94, .45);
-  background: rgba(34, 197, 94, .12);
+.minus:active {
+  transform: scale(.9);
+  background: #F05A5E;
 }
 
-/* --------------------------------------------------------------- 底部 -- */
-
-.hint {
-  margin: 1.8vw 0 0;
-  font-size: .85vw;
-  color: #48525E;
-  text-align: center;
+.minus svg {
+  display: block;
+  width: 58%;
+  height: 58%;
+  pointer-events: none;
 }
 
-/* --------------------------------------------------------- 长按的菜单 -- */
+.grid.editing .minus {
+  display: flex;
+}
 
-.sheet { position: fixed; inset: 0; z-index: 50; }
+/* 编辑模式顶部浮动提示条 */
+.edit-bar {
+  position: fixed;
+  top: 1.5vw;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 1.4vw;
+  padding: 0.55vw 0.65vw 0.55vw 1.5vw;
+  border-radius: 999px;
+  background: rgba(21, 28, 37, .94);
+  border: 1px solid rgba(255, 255, 255, .12);
+  box-shadow: 0 0.6vw 1.8vw rgba(0, 0, 0, .52);
+  z-index: 40;
+}
+
+.edit-bar[hidden] {
+  display: none !important;
+}
+
+.edit-tip {
+  font-size: 1.1vw;
+  color: #B6C2CF;
+  white-space: nowrap;
+}
+
+.edit-done {
+  border: 0;
+  outline: 0;
+  padding: 0.55vw 1.7vw;
+  border-radius: 999px;
+  background: #22C55E;
+  color: #062110;
+  font: inherit;
+  font-size: 1.15vw;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 120ms ease-out, background 120ms ease-out;
+}
+
+.edit-done:active {
+  transform: scale(.94);
+  background: #34D36E;
+}
+
+/* --------------------------------------------------------- 遥控器长按菜单 -- */
+
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+}
 
 .sheet-mask {
   position: absolute;
@@ -359,7 +423,11 @@ body {
   word-break: break-all;
 }
 
-.sheet-actions { display: flex; flex-direction: column; gap: .55vw; }
+.sheet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: .55vw;
+}
 
 .act {
   display: block;
@@ -375,111 +443,16 @@ body {
   cursor: pointer;
 }
 
-.act:hover { background: #27303D; border-color: #3B4459; }
-
-.act.danger { color: #FF8080; }
-
-.act.danger:hover { background: rgba(255, 92, 92, .14); border-color: rgba(255, 92, 92, .5); }
-
-/* ------------------------------------------------- 编辑模式（长按进入） -- */
-
-.grid.editing .site {
-  animation: wiggle 0.28s ease-in-out infinite alternate;
-}
-@keyframes wiggle {
-  from { transform: rotate(-0.6deg); }
-  to   { transform: rotate(0.6deg); }
+.act:hover {
+  background: #27303D;
+  border-color: #3B4459;
 }
 
-/* 左上角的减号：编辑模式下才出现 */
-.minus {
-  position: absolute;
-  top: -0.5vw;
-  left: -0.5vw;
-  width: 2.4vw;
-  height: 2.4vw;
-  border-radius: 50%;
-  background: #E5484D;
-  color: #fff;
-  font-size: 1.9vw;
-  line-height: 2.2vw;
-  text-align: center;
-  font-weight: 700;
-  box-shadow: 0 0.2vw 0.6vw rgba(0,0,0,.5);
-  display: none;
-  z-index: 3;
-}
-.minus svg { display: block; width: 70%; height: 70%; margin: 15%; pointer-events: none; }
-.grid.editing .minus { display: block; }
-
-.site { position: relative; }
-
-/* 编辑模式下的「完成」按钮 */
-.edit-done {
-  position: fixed;
-  right: 2vw;
-  top: 2vw;
-  padding: 0.9vw 2vw;
-  border-radius: 999px;
-  background: #22C55E;
-  color: #08210F;
-  font-size: 1.3vw;
-  font-weight: 600;
-  box-shadow: 0 0.4vw 1.2vw rgba(0,0,0,.45);
-  z-index: 40;
-}
-/* 搜索栏已完全移除：地址栏输入网址即访问、输入文字即搜索。
-   这里必须 !important —— .search-block 内部原本有 display:flex，会把它顶回来。 */
-.search-block { display: none !important; }
-
-/* 首页只剩「常用」一个区块：整页垂直居中，免得上面一大片空白 */
-html, body { height: 100%; }
-.page {
-  min-height: 100vh;
-  justify-content: center;
-  padding-bottom: 3vw;
+.act.danger {
+  color: #FF8080;
 }
 
-/* 6.11 home: 一种图标语言 —— 每格都是同一张圆角卡片，logo 居中放在卡片里。
-   上游的「logo 直接铺满整格 + border-radius:0」会和首字母的圆角卡片混在一起，
-   看起来一半圆角一半直角，也显得小。 */
-body { background: var(--bg); }
-.page { padding: 0.7vw 0 1vw; }
-.block { margin-top: 0; }
-.block-title, .hint { display: none !important; }
-.site {
-  gap: 0.7vw;
-  transition: transform 160ms cubic-bezier(.2,.8,.2,1);
-}
-.site:active, .site:hover { transform: scale(.975); }
-.icon {
-  border-radius: var(--radius);
-  border: 1px solid rgba(255, 255, 255, .10);
-  box-shadow: 0 .32vw .9vw rgba(0, 0, 0, .30);
-}
-/* 有 logo 的站点保留同一张卡片：卡片负责圆角，logo 缩小居中 */
-.icon.has-icon {
-  background: linear-gradient(158deg, var(--tint-top, #1A222C) 0%, var(--tint-bottom, #10151C) 100%);
-  border-color: rgba(255, 255, 255, .10);
-  box-shadow: 0 .32vw .9vw rgba(0, 0, 0, .30);
-}
-.icon.has-icon img {
-  inset: 19%;
-  width: 62%;
-  height: 62%;
-  border-radius: 0;
-  object-fit: contain;
-}
-.icon.has-icon .initial { display: none; }
-.site:hover .icon.has-icon, .site:active .icon.has-icon {
-  background: var(--card-hi);
-  border-color: #35503F;
-  box-shadow: 0 0 0 .12vw rgba(34, 197, 94, .25);
-  filter: none;
-}
-.icon .initial { width: 52%; height: 52%; font-size: calc(var(--cell) * 0.24); }
-.name {
-  font-size: 1.3vw;
-  font-weight: 500;
-  color: #DCE3EA;
+.act.danger:hover {
+  background: rgba(255, 92, 92, .14);
+  border-color: rgba(255, 92, 92, .5);
 }

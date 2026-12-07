@@ -1,0 +1,432 @@
+{
+  "failed": 0,
+  "steps": [
+    {
+      "name": "00-home-toolbar",
+      "action": {
+        "name": "home-toolbar",
+        "expect": [
+          "百度",
+          "添加网站",
+          "后退",
+          "下载",
+          "菜单"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "01-native-vector-rendering",
+      "action": {
+        "name": "native-vector-rendering",
+        "op": "icons"
+      },
+      "pass": true
+    },
+    {
+      "name": "02-address-suggest",
+      "action": {
+        "name": "address-suggest",
+        "op": "click",
+        "target": "地址栏",
+        "expect": [
+          "补全：.com",
+          "补全：.cn",
+          "粘贴剪贴板",
+          "收起联想栏",
+          "建议：百度"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "03-address-type",
+      "action": {
+        "name": "address-type",
+        "op": "text",
+        "target": "地址栏",
+        "value": "example",
+        "settle": 300
+      },
+      "pass": true
+    },
+    {
+      "name": "04-address-snippet-com",
+      "action": {
+        "name": "address-snippet-com",
+        "op": "click",
+        "target": "补全：.com",
+        "expect": [
+          "清除地址",
+          "example.com"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "05-address-clear",
+      "action": {
+        "name": "address-clear",
+        "op": "click",
+        "target": "清除地址",
+        "settle": 300
+      },
+      "pass": true
+    },
+    {
+      "name": "06-address-dismiss",
+      "action": {
+        "name": "address-dismiss",
+        "op": "click",
+        "target": "收起联想栏",
+        "absent": [
+          "补全：.com"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "07-home-add-dialog",
+      "action": {
+        "name": "home-add-dialog",
+        "op": "click",
+        "target": "添加网站",
+        "expect": [
+          "添加常用网站",
+          "新站点网址",
+          "取消"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "08-home-add-cancel",
+      "action": {
+        "name": "home-add-cancel",
+        "op": "click",
+        "target": "取消",
+        "expect": [
+          "百度",
+          "地址栏"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "09-menu-page-one",
+      "action": {
+        "name": "menu-page-one",
+        "op": "click",
+        "target": "菜单",
+        "expect": [
+          "新建标签",
+          "标签页",
+          "书签",
+          "历史",
+          "下载",
+          "分享",
+          "设置",
+          "关于",
+          "全屏",
+          "退出"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "10-menu-page-two",
+      "action": {
+        "name": "menu-page-two",
+        "op": "swipe",
+        "x": 2300,
+        "y": 1200,
+        "toX": 700,
+        "toY": 1200,
+        "expect": [
+          "页内查找",
+          "阅读模式",
+          "夜间模式",
+          "无图模式",
+          "电脑模式",
+          "广告过滤",
+          "检查更新"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "11-menu-close",
+      "action": {
+        "name": "menu-close",
+        "op": "click",
+        "target": "关闭功能页",
+        "expect": [
+          "地址栏"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "12-web-addr-input",
+      "action": {
+        "name": "web-addr-input",
+        "op": "text",
+        "target": "地址栏",
+        "value": "http:\/\/10.0.2.2:8099\/article",
+        "settle": 300
+      },
+      "pass": true
+    },
+    {
+      "name": "13-web-article-open",
+      "action": {
+        "name": "web-article-open",
+        "op": "key",
+        "key": 66,
+        "settle": 1600,
+        "expect": [
+          "车览体验测试",
+          "前往第二页",
+          "顶栏新建标签"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "14-web-page2",
+      "action": {
+        "name": "web-page2",
+        "op": "click",
+        "target": "前往第二页",
+        "settle": 1200,
+        "expect": [
+          "第二页",
+          "返回文章"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "15-edge-swipe-back",
+      "action": {
+        "name": "edge-swipe-back",
+        "op": "swipe",
+        "x": 18,
+        "y": 900,
+        "toX": 440,
+        "toY": 900,
+        "duration": 320,
+        "settle": 1000,
+        "expect": [
+          "前往第二页"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "16-edge-swipe-forward",
+      "action": {
+        "name": "edge-swipe-forward",
+        "op": "swipe",
+        "x": 2862,
+        "y": 900,
+        "toX": 2440,
+        "toY": 900,
+        "duration": 320,
+        "settle": 1000,
+        "expect": [
+          "第二页"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "17-pull-refresh",
+      "action": {
+        "name": "pull-refresh",
+        "op": "swipe",
+        "x": 1440,
+        "y": 360,
+        "toX": 1440,
+        "toY": 820,
+        "duration": 380,
+        "settle": 1200,
+        "expect": [
+          "第二页"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "18-tab-strip-switch-home",
+      "action": {
+        "name": "tab-strip-switch-home",
+        "op": "click",
+        "target": "顶栏标签：首屏",
+        "settle": 500,
+        "expect": [
+          "百度",
+          "顶栏新建标签"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "19-tab-strip-close-web",
+      "action": {
+        "name": "tab-strip-close-web",
+        "op": "click",
+        "target": "顶栏关闭标签：*",
+        "settle": 500,
+        "expect": [
+          "百度"
+        ],
+        "absent": [
+          "顶栏新建标签"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "20-menu-for-fullscreen",
+      "action": {
+        "name": "menu-for-fullscreen",
+        "op": "click",
+        "target": "菜单"
+      },
+      "pass": true
+    },
+    {
+      "name": "21-fullscreen",
+      "action": {
+        "name": "fullscreen",
+        "op": "click",
+        "target": "全屏",
+        "expect": [
+          "退出全屏"
+        ],
+        "absent": [
+          "地址栏"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "22-fullscreen-restore",
+      "action": {
+        "name": "fullscreen-restore",
+        "op": "click",
+        "target": "退出全屏",
+        "expect": [
+          "地址栏",
+          "菜单"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "23-menu-settings",
+      "action": {
+        "name": "menu-settings",
+        "op": "click",
+        "target": "菜单"
+      },
+      "pass": true
+    },
+    {
+      "name": "24-settings",
+      "action": {
+        "name": "settings",
+        "op": "click",
+        "target": "设置",
+        "expect": [
+          "搜索引擎",
+          "边缘滑动与下拉手势",
+          "网页字号",
+          "网页字号 115%",
+          "多标签顶栏"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "25-settings-zoom-115",
+      "action": {
+        "name": "settings-zoom-115",
+        "op": "click",
+        "target": "网页字号 115%",
+        "expect": [
+          "网页字号 115%"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "26-settings-zoom-100",
+      "action": {
+        "name": "settings-zoom-100",
+        "op": "click",
+        "target": "网页字号 100%",
+        "expect": [
+          "网页字号 100%"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "27-settings-lower",
+      "action": {
+        "name": "settings-lower",
+        "op": "swipe",
+        "x": 2100,
+        "y": 1450,
+        "toX": 2100,
+        "toY": 250,
+        "duration": 600
+      },
+      "pass": true
+    },
+    {
+      "name": "28-about",
+      "action": {
+        "name": "about",
+        "op": "click",
+        "target": "关于车览浏览器",
+        "expect": [
+          "版本 6.24",
+          "R2 发布通道"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "29-settings-parent",
+      "action": {
+        "name": "settings-parent",
+        "op": "click",
+        "target": "返回",
+        "expect": [
+          "下载目录"
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "30-home-return",
+      "action": {
+        "name": "home-return",
+        "op": "click",
+        "target": "返回",
+        "expect": [
+          "百度",
+          "地址栏"
+        ]
+      },
+      "pass": true
+    }
+  ],
+  "pid": 3260,
+  "package": "com.carweb.tvb",
+  "apkPath": "\/data\/app\/~~PpQJMS_jDGxrDH4FVOLk1w==\/com.carweb.tvb-raALDs7A2tsaAMJXzmtHjA==\/base.apk",
+  "sha256": "b0bdc8648cb117a17df2b90f2c2b7c59ac4207edc73d6120184666ab396f8bb6"
+}

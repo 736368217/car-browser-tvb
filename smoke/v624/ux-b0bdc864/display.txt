@@ -1,0 +1,6 @@
+Physical size: 1620x2880
+Physical density: 160
+    mCurrentOrientation=1
+    mCurrentDisplayRect=Rect(0, 0 - 2880, 1620)
+    init=1620x2880 160dpi mMinSizeOfResizeableTaskDp=220 cur=2880x1620 app=2880x1620 rng=1620x1620-2880x2880
+  overrideConfig={1.0 460mcc?mnc [zh_CN_#Hans] ldltr sw1620dp w2880dp h1620dp 160dpi xlrg long land finger -keyb/v/v dpad/v winConfig={ mBounds=Rect(0, 0 - 2880, 1620) mAppBounds=Rect(0, 0 - 2880, 1620) mMaxBounds=Rect(0, 0 - 2880, 1620) mDisplayRotation=ROTATION_90 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_90} s.10 fontWeightAdjustment=0}

@@ -1,0 +1,26 @@
+{
+  "failed": 0,
+  "steps": [
+    {
+      "name": "00-final-motion",
+      "action": {
+        "name": "final-motion",
+        "op": "motion",
+        "profile": "animated",
+        "expect": [
+          "地址栏",
+          "菜单"
+        ],
+        "absent": [
+          "退出全屏",
+          "应用内返回"
+        ]
+      },
+      "pass": true
+    }
+  ],
+  "pid": 3462,
+  "package": "com.carweb.tvb",
+  "apkPath": "\/data\/app\/~~PpQJMS_jDGxrDH4FVOLk1w==\/com.carweb.tvb-raALDs7A2tsaAMJXzmtHjA==\/base.apk",
+  "sha256": "b0bdc8648cb117a17df2b90f2c2b7c59ac4207edc73d6120184666ab396f8bb6"
+}

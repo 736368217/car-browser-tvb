@@ -87,6 +87,12 @@ public class BrowserWebView extends WebView {
 
         /** 长按落在链接上：交给 Activity 弹「新标签打开 / 复制链接」 */
         void onLinkLongPress(BrowserWebView web, String url);
+
+        /** 左/右边缘单手滑动（dir=-1 后退，+1 前进） */
+        void onEdgeSwipe(BrowserWebView web, int dir, float progress, boolean finished, boolean committed);
+
+        /** 网页顶部下拉刷新 */
+        void onPullRefresh(BrowserWebView web, float progress, boolean finished, boolean committed);
     }
 
     /** 冒充 Windows 上的 Chrome 122 */
@@ -159,9 +165,26 @@ public class BrowserWebView extends WebView {
     private int touchSeq = 0;
     /** 现在是不是有一次"长按悬停"还没收掉 */
     private boolean touchHoverActive = false;
+    /** 下一次点击落下时暂缓清除悬停，确保点击能落到 :hover 展开的按钮上 */
+    private boolean pendingClearHover = false;
     /** destroy() 之后不能再回调 Activity（会弹 Dialog / 碰已销毁的 WebView） */
     private boolean destroyed = false;
     private int touchSlop = -1;
+
+    /* 单手手势：左/右边缘滑动后退前进 + 顶部下拉刷新 */
+    private static final int GESTURE_NONE = 0;
+    private static final int GESTURE_BACK = 1;
+    private static final int GESTURE_FORWARD = 2;
+    private static final int GESTURE_PULL = 3;
+    private boolean gesturesEnabled = true;
+    private int gestureMode = GESTURE_NONE;
+    private boolean canEdgeBack = false;
+    private boolean canEdgeForward = false;
+    private boolean canPullRefresh = false;
+    private boolean gestureNotifiedReady = false;
+    private float gestureDownX = 0f;
+    private float gestureDownY = 0f;
+    private float lastGestureProgress = 0f;
 
     /* 选中框（CSS 像素，相对视口），由网页通过 kbHost.select 上报 */
     private volatile int selX = -1;
@@ -191,6 +214,7 @@ public class BrowserWebView extends WebView {
         @Override
         public void run() {
             if (destroyed) return;
+            pendingClearHover = false;
             // 把这次按下的坐标固定下来：异步 JS 回来时 touchDownX/Y 可能已经是下一次触摸了
             final float downX = touchDownX;
             final float downY = touchDownY;
@@ -202,6 +226,7 @@ public class BrowserWebView extends WebView {
                     String url = r.getExtra();
                     if (url != null && SiteStore.isHttpUrl(url)) {
                         touchHoverActive = true;
+                        performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
                         if (listener != null) listener.onLinkLongPress(BrowserWebView.this, url);
                         return;
                     }
@@ -228,6 +253,7 @@ public class BrowserWebView extends WebView {
                                 href = href.substring(1, href.length() - 1);
                             }
                             touchHoverActive = true;
+                            performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
                             if (SiteStore.isHttpUrl(href)) {
                                 if (listener != null) listener.onLinkLongPress(BrowserWebView.this, href);
                             } else {
@@ -240,6 +266,7 @@ public class BrowserWebView extends WebView {
             } catch (Throwable ignored) {
             }
             touchHoverActive = true;
+            performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
             hoverAtViewPoint(downX, downY);
         }
     };
@@ -288,6 +315,11 @@ public class BrowserWebView extends WebView {
         desktopUa = desktop;
         getSettings().setUserAgentString(desktop ? DESKTOP_UA : MOBILE_UA);
         reload();
+    }
+
+    public void setGesturesEnabled(boolean enabled) {
+        gesturesEnabled = enabled;
+        if (!enabled) cancelActiveGesture();
     }
 
     public void setBridgeReady(boolean ready) {
@@ -359,10 +391,11 @@ public class BrowserWebView extends WebView {
         s.setDisplayZoomControls(false);   // 不要那两个 +/- 浮层
         s.setTextZoom(100);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) s.setOffscreenPreRaster(true);
-        // 滚动手感：去掉边缘拉伸与滚动条，避免拖动时的那一下「皮筋」
+        // 滚动手感：去掉边缘拉伸，保留滚动时自动淡出的覆盖式纵向滚动条以便感知阅读进度
         setOverScrollMode(View.OVER_SCROLL_NEVER);
-        setVerticalScrollBarEnabled(false);
+        setVerticalScrollBarEnabled(true);
         setHorizontalScrollBarEnabled(false);
+        setScrollbarFadingEnabled(true);
         setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
 
         s.setUserAgentString(DESKTOP_UA);
@@ -660,14 +693,158 @@ public class BrowserWebView extends WebView {
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        if (handleTouchGesture(event)) return true;
         trackTouchHover(event);
         return super.onTouchEvent(event);
     }
 
+    private void cancelActiveGesture() {
+        if (gestureMode == GESTURE_NONE) return;
+        int prev = gestureMode;
+        gestureMode = GESTURE_NONE;
+        lastGestureProgress = 0f;
+        gestureNotifiedReady = false;
+        if (listener != null) {
+            if (prev == GESTURE_BACK) listener.onEdgeSwipe(this, -1, 0f, true, false);
+            else if (prev == GESTURE_FORWARD) listener.onEdgeSwipe(this, 1, 0f, true, false);
+            else if (prev == GESTURE_PULL) listener.onPullRefresh(this, 0f, true, false);
+        }
+    }
+
+    private void sendCancelToSuper(MotionEvent source) {
+        MotionEvent cancel = MotionEvent.obtain(source);
+        cancel.setAction(MotionEvent.ACTION_CANCEL);
+        try {
+            super.onTouchEvent(cancel);
+        } finally {
+            cancel.recycle();
+        }
+    }
+
+    private boolean handleTouchGesture(MotionEvent event) {
+        if (!gesturesEnabled || isHomePage()) {
+            cancelActiveGesture();
+            return false;
+        }
+        int action = event.getActionMasked();
+        switch (action) {
+            case MotionEvent.ACTION_DOWN: {
+                gestureMode = GESTURE_NONE;
+                gestureNotifiedReady = false;
+                lastGestureProgress = 0f;
+                gestureDownX = event.getX();
+                gestureDownY = event.getY();
+                int w = getWidth();
+                int edge = Math.max(48, w / 42);
+                canEdgeBack = gestureDownX <= edge;
+                canEdgeForward = w > 0 && gestureDownX >= (w - edge) && canGoForward();
+                canPullRefresh = getScrollY() == 0 && !canScrollVertically(-1);
+                return false;
+            }
+            case MotionEvent.ACTION_POINTER_DOWN:
+                canEdgeBack = false;
+                canEdgeForward = false;
+                canPullRefresh = false;
+                cancelActiveGesture();
+                return false;
+
+            case MotionEvent.ACTION_MOVE: {
+                if (event.getPointerCount() > 1) {
+                    cancelActiveGesture();
+                    return false;
+                }
+                float dx = event.getX() - gestureDownX;
+                float dy = event.getY() - gestureDownY;
+                int slop = Math.max(touchSlop(), 24);
+                if (gestureMode == GESTURE_NONE) {
+                    if (canEdgeBack && dx > slop && dx > Math.abs(dy) * 1.5f) {
+                        gestureMode = GESTURE_BACK;
+                    } else if (canEdgeForward && -dx > slop && -dx > Math.abs(dy) * 1.5f) {
+                        gestureMode = GESTURE_FORWARD;
+                    } else if (canPullRefresh && dy > slop * 1.6f && dy > Math.abs(dx) * 1.8f
+                            && getScrollY() == 0 && !canScrollVertically(-1)) {
+                        gestureMode = GESTURE_PULL;
+                    } else if (Math.abs(dx) > slop || Math.abs(dy) > slop) {
+                        // 已进入普通网页滚动，本次触摸不再抢手势
+                        canEdgeBack = false;
+                        canEdgeForward = false;
+                        canPullRefresh = false;
+                        return false;
+                    } else {
+                        return false;
+                    }
+                    // 手势接管成功：取消长按悬停计时并告知 WebView 结束当前点击追踪
+                    handler.removeCallbacks(touchHoverTask);
+                    pendingClearHover = false;
+                    sendCancelToSuper(event);
+                }
+                float w = Math.max(1f, getWidth());
+                if (gestureMode == GESTURE_BACK || gestureMode == GESTURE_FORWARD) {
+                    float threshold = Math.max(120f, w * 0.055f);
+                    float dist = gestureMode == GESTURE_BACK ? Math.max(0f, dx) : Math.max(0f, -dx);
+                    float progress = Math.min(1.4f, dist / threshold);
+                    lastGestureProgress = progress;
+                    if (progress >= 1f && !gestureNotifiedReady) {
+                        gestureNotifiedReady = true;
+                        performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+                    } else if (progress < 0.85f) {
+                        gestureNotifiedReady = false;
+                    }
+                    if (listener != null) {
+                        listener.onEdgeSwipe(this, gestureMode == GESTURE_BACK ? -1 : 1,
+                                progress, false, false);
+                    }
+                    return true;
+                }
+                if (gestureMode == GESTURE_PULL) {
+                    float threshold = Math.max(140f, w * 0.065f);
+                    float progress = Math.min(1.4f, Math.max(0f, dy) / threshold);
+                    lastGestureProgress = progress;
+                    if (progress >= 1f && !gestureNotifiedReady) {
+                        gestureNotifiedReady = true;
+                        performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+                    } else if (progress < 0.85f) {
+                        gestureNotifiedReady = false;
+                    }
+                    if (listener != null) listener.onPullRefresh(this, progress, false, false);
+                    return true;
+                }
+                return false;
+            }
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL: {
+                canEdgeBack = false;
+                canEdgeForward = false;
+                canPullRefresh = false;
+                if (gestureMode == GESTURE_NONE) return false;
+                int prev = gestureMode;
+                boolean commit = (action == MotionEvent.ACTION_UP) && lastGestureProgress >= 1f;
+                gestureMode = GESTURE_NONE;
+                lastGestureProgress = 0f;
+                gestureNotifiedReady = false;
+                if (listener != null) {
+                    if (prev == GESTURE_BACK) listener.onEdgeSwipe(this, -1, 0f, true, commit);
+                    else if (prev == GESTURE_FORWARD) listener.onEdgeSwipe(this, 1, 0f, true, commit);
+                    else if (prev == GESTURE_PULL) listener.onPullRefresh(this, 0f, true, commit);
+                }
+                return true;
+            }
+            default:
+                return gestureMode != GESTURE_NONE;
+        }
+    }
+
     private void trackTouchHover(MotionEvent event) {
+        // 首页卡片自带长按进入编辑与拖拽，不再叠加原生悬停计时以免抢手势
+        if (isHomePage()) {
+            handler.removeCallbacks(touchHoverTask);
+            return;
+        }
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-                clearTouchHover();              // 上一次留下的悬停先收掉
+                // 若已有悬停菜单展开，不立刻发 HOVER_EXIT，等这次点击落下后再清，
+                // 避免 :hover 展开的按钮在手指按下的瞬间消失导致点空。
+                pendingClearHover = touchHoverActive;
                 touchDownX = event.getX();
                 touchDownY = event.getY();
                 touchSeq++;
@@ -677,26 +854,39 @@ public class BrowserWebView extends WebView {
 
             // 双指缩放/双指手势：别把第一根手指的 400ms 当成"长按悬停"
             case MotionEvent.ACTION_POINTER_DOWN:
+                pendingClearHover = false;
                 handler.removeCallbacks(touchHoverTask);
                 clearTouchHover();
                 break;
 
             case MotionEvent.ACTION_MOVE:
-                if (touchHoverActive) break;    // 已经悬停上了：后面是滚动/拖动，不管
                 // 手指按在玻璃上一定会抖：判"挪开"要用比系统 touchSlop 宽一点的阈值，
                 // 否则真车机上稍微一动长按就取消了（这是之前"长按没反应"的主因之一）。
                 int slop = Math.max(touchSlop(), Math.max(24, getWidth() / 80));
                 if (Math.abs(event.getX() - touchDownX) > slop
                         || Math.abs(event.getY() - touchDownY) > slop) {
                     handler.removeCallbacks(touchHoverTask);
+                    if (pendingClearHover) {
+                        pendingClearHover = false;
+                        clearTouchHover();
+                    }
                 }
                 break;
 
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
-                // 只是停掉计时。已经建立起来的悬停**保持住** ——
-                // 这样用户松手之后还能点到 hover 出来的那个按钮。
+                // 本次若是新触发的长按悬停，保持住让下一次点击去点展开的按钮；
+                // 若是用来点击上一次悬停展开元素的轻点，则在点击派发完毕后再清理旧悬停。
                 handler.removeCallbacks(touchHoverTask);
+                if (pendingClearHover) {
+                    pendingClearHover = false;
+                    final int clearSeq = touchSeq;
+                    handler.postDelayed(new Runnable() {
+                        @Override public void run() {
+                            if (!destroyed && touchSeq == clearSeq) clearTouchHover();
+                        }
+                    }, 80L);
+                }
                 break;
 
             default:
@@ -836,7 +1026,8 @@ public class BrowserWebView extends WebView {
     // 包级可见：单元测试会直接调它验证"页面加载后脚本确实被注入"（见 BrowserWebViewTest）
     void injectScripts() {
         if (bridge == null) return;
-        if (!earlyJs.isEmpty()) evaluateJavascript(earlyJs, null);
+        // 仅桌面版 UA 时伪装 Win32/无触屏；手机版 UA 保留真实触屏能力，避免手机页交互失灵
+        if (desktopUa && !earlyJs.isEmpty()) evaluateJavascript(earlyJs, null);
         if (!navJs.isEmpty()) evaluateJavascript(navJs, null);
     }
 
@@ -926,7 +1117,7 @@ public class BrowserWebView extends WebView {
         @Override
         public void onPageFinished(WebView view, String url) {
             currentUrl = url == null ? "" : url;
-            injectScripts();
+            if (!bridgeReady) injectScripts();
             Log.i(MainActivity.TAG, "page done " + url + " scale=" + getScale()
                     + " contentH=" + getContentHeight() + " viewW=" + getWidth());
             if (listener != null) {

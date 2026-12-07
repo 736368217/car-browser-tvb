@@ -2066,9 +2066,10 @@ function tvInstall(win) {
         meta.setAttribute('name', 'viewport');
         head.insertBefore(meta, head.firstChild);
       }
-      const want = isLocalPage()
+      const isMobileUa = /\bMobile\b/i.test(String(win.navigator && win.navigator.userAgent || ''));
+      const want = (isLocalPage() || isMobileUa)
         ? 'width=device-width, initial-scale=1'
-        : `width=${PAGE_WIDTH}, user-scalable=no`;
+        : `width=${PAGE_WIDTH}, initial-scale=1`;
       if (meta.getAttribute('content') !== want) meta.setAttribute('content', want);
     } catch { /* ignore */ }
   }
