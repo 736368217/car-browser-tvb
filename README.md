@@ -4,9 +4,9 @@
 
 ## 当前状态
 
-截至 **2026-12-18（UTC）**，线上 R2 与 GitHub Release 仍保持 **6.24（versionCode 34）**。本地已完成 **6.26（versionCode 36）** 候选的剩余风险修复、生产构建和 MuMu vm0 验收：`com.carweb.tvb`，780,134 B，SHA-256 `ee4672af4d3d356a1227ac088800359bd0033a28c2be09b719c8523d166cb760`；页面 31/31、动效 1/1 + 1/1、下载/更新后端 3/3、降级保护均通过。线上身份与候选边界见 [VERIFY.md](VERIFY.md)。
+截至 **2026-12-18（UTC）**，R2 主通道与 GitHub Release 已提供 **6.26（versionCode 36）**。本轮修复更新/普通下载重定向 host 边界、未知长度下载总上限、MediaStore URI 身份误绑和私有文件预览路径绕过；`com.carweb.tvb`，780,134 B，SHA-256 `ee4672af4d3d356a1227ac088800359bd0033a28c2be09b719c8523d166cb760`。完整双通道回读、验收范围和未验证边界见 [VERIFY.md](VERIFY.md)。
 
-6.26 当前为**待发布候选**：已修复更新/普通下载重定向 host 边界、未知长度下载总上限、MediaStore URI 身份误绑和私有文件预览路径绕过；R2/GitHub 尚未上传，待提交推送后执行双通道回读。
+6.26 已发布并等待你实机体验：MuMu vm0 功能/动效/下载/更新验收均通过；由于 guest 读回 music/ring 仍为 5，本轮没有把音频写成静音通过。零跑 B01 Android 12L/API 32 真车仍待验收。
 
 6.26 本地候选验收报告：[acceptance-6.26.html](reports/acceptance-6.26.html)，绑定 780,134 B / `ee4672af…166cb760`。
 6.26 证据摘要：[summary.json](smoke/v626/ux-ee4672af/summary.json) · [manifest.json](smoke/v626/ux-ee4672af/manifest.json)，95 条逐文件 bytes/SHA-256 记录；实际文件 96 个（含 manifest）。

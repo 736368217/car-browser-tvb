@@ -2,34 +2,36 @@
 
 当前用法、构建与发布步骤见 [README.md](README.md)。本文件只记录版本身份、已验证范围和仍未验证的边界；旧版本的通过数不能累加为当前版全量通过。
 
-## 当前发布身份（2026-12-07 UTC 核对）
-
-| 项 | 结果 |
-|---|---|
-| 应用 | `com.carweb.tvb`，Manifest / BuildConfig 为 **6.24 / 34** |
-| R2 主通道 | `car-browser/car-browser-6.24.apk`，**776,038 bytes** |
-| 已发布 / 已安装 APK SHA-256 | `b0bdc8648cb117a17df2b90f2c2b7c59ac4207edc73d6120184666ab396f8bb6` |
-| R2 回读 | `latest.json` 与 `history/6.24.json` 均为 6.24/34；完整下载为 776,038 B，SHA 与最终安装包一致。R2 `publishedAt` 为 `2026-12-07T07:41:14Z`。 |
-| GitHub 兜底 | `v6.24` 于 `2026-12-07T07:41:22Z` 发布（指向提交 `da579bf9417886ae47ab80fa6b39a3905b461eb1`）；资产摘要与本地包一致，完整下载亦为 776,038 B / 同 SHA。 |
-| 证据归档 | [6.24 清单](smoke/v624/ux-b0bdc864/manifest.json)，19 个逐文件 SHA/大小记录（含 8 张 2880×1620 原生画面及 3 批验收 JSON） |
-
-源码、原生验收及证据提交为 `da579bf9417886ae47ab80fa6b39a3905b461eb1`，已推送至 `main`；GitHub `v6.24` 标签指向本轮构建提交。
-
-## 6.26：剩余安全边界修复候选（未发布）
+## 当前发布身份（2026-12-18 UTC 核对）
 
 | 项 | 结果 |
 |---|---|
 | 应用 | `com.carweb.tvb`，Manifest / BuildConfig 为 **6.26 / 36** |
-| 候选 APK | `dist/car-browser-6.26.apk`，**780,134 bytes** |
-| 候选 / guest 安装 APK SHA-256 | `ee4672af4d3d356a1227ac088800359bd0033a28c2be09b719c8523d166cb760`；guest `base.apk` SHA、versionName、versionCode 均匹配 |
+| R2 主通道 | `car-browser/car-browser-6.26.apk`，**780,134 bytes**；`latest.json` 与 `history/6.26.json` 均回读 versionCode 36 |
+| 已发布 / 已安装 APK SHA-256 | `ee4672af4d3d356a1227ac088800359bd0033a28c2be09b719c8523d166cb760` |
+| R2 完整回读 | latest/history 与完整下载均为 780,134 B / 同 SHA；用户可见 notes 已写入 |
+| GitHub 兜底 | `v6.26` 已发布，非 draft、非 prerelease；资产 `car-browser-6.26.apk` 为 780,134 B，digest 与本地/guest SHA 一致；tag 指向 `ea07f230b930cab8ad8df0336c52870dd2d1309a` |
+| 证据归档 | [6.26 清单](smoke/v626/ux-ee4672af/manifest.json)，95 条逐文件 SHA/大小记录；[验收报告](reports/acceptance-6.26.html) |
+
+源码、原生验收与实现提交为 `ea07f230b930cab8ad8df0336c52870dd2d1309a`，已推送至 `main`；本行及本轮发布回读文档随后随收口提交推送。GitHub `v6.26` 标签指向上述实现提交。
+
+## 6.26：剩余安全边界修复（已发布）
+
+| 项 | 结果 |
+|---|---|
+| 应用 | `com.carweb.tvb`，Manifest / BuildConfig 为 **6.26 / 36** |
+| 已发布 APK | `dist/car-browser-6.26.apk`，**780,134 bytes** |
+| 已发布 / guest 安装 APK SHA-256 | `ee4672af4d3d356a1227ac088800359bd0033a28c2be09b719c8523d166cb760`；guest `base.apk` SHA、versionName、versionCode 均匹配 |
+| R2 回读 | `latest.json` / `history/6.26.json` 和完整 APK 下载均为 780,134 B / 同 SHA；versionCode 36，notes 已写入 |
+| GitHub 回读 | `v6.26` 非 draft、非 prerelease；资产 digest 与本地和 guest SHA 一致；tag 指向 `ea07f230b930cab8ad8df0336c52870dd2d1309a` |
 | 证据归档 | [6.26 清单](smoke/v626/ux-ee4672af/manifest.json) 与 [摘要](smoke/v626/ux-ee4672af/summary.json)，95 条逐文件 bytes/SHA-256 记录；根目录 `manifest.json` 不计入自身记录 |
 | 页面交互 | 31/31，失败 0；`complete=true`、SHA 匹配 |
 | 动画倍率 1.0 / 系统动画关闭 | 1/1、失败 0 / 1/1、失败 0；三组倍率分别为 1.0/1.0/1.0 与 0.0/0.0/0.0 |
 | 下载/更新后端 | 3/3 steps，下载行为 70 项、更新流程 14 项、降级保护通过；包含重定向 host、单任务大小上限、chunked 响应和 MediaStore URI 不重绑断言 |
 | 设备恢复 | 动画倍率恢复 0.5/0.5/0.5，AppOp 恢复 `default`，辅助 APK 与 guest 输出清理，8099 关闭，vm0 租约释放且 MuMu 主程序保留 |
-| 发布状态 | **待发布**；功能/设备门禁通过，音频不宣称静音：guest music/ring=5、sound effects=0 |
+| 发布状态 | **已发布**；音频不宣称静音：guest music/ring=5、sound effects=0 |
 
-设备为 MuMu 6.8.7.0 / Android 15 API 35；截图前确认真实 `base=2880x1620 160dpi noscale`、`cur=2880x1620 app=2880x1620`、`w2880dp h1620dp 160dpi … land`。真实零跑 B01 Android 12L/API 32 真车仍未验证；R2/GitHub 双通道尚未回读。
+设备为 MuMu 6.8.7.0 / Android 15 API 35；截图前确认真实 `base=2880x1620 160dpi noscale`、`cur=2880x1620 app=2880x1620`、`w2880dp h1620dp 160dpi … land`。真实零跑 B01 Android 12L/API 32 真车仍未验证；6.26 已发布，等待实机体验。
 
 ## 6.25：本地候选（未发布）
 
