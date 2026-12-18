@@ -41,6 +41,36 @@ public final class DownloadCenter {
     private static final String PREFS="downloads_v2", KEY_TASKS="tasks", KEY_DEST="dest", KEY_TREE="tree_uri";
     public static final int DEST_PUBLIC=0, DEST_PRIVATE=1, DEST_TREE=2;
     public static final int ST_QUEUED=0, ST_RUNNING=1, ST_DONE=2, ST_FAILED=3, ST_CANCELED=4, ST_DELETING=5;
+    /** Unknown-length and declared-length downloads share one hard upper bound. */
+    public static final long MAX_DOWNLOAD_BYTES = 256L * 1024L * 1024L;
+    public static boolean wouldExceedDownloadLimit(long received, long nextBytes) {
+        return received < 0 || nextBytes < 0 || received > MAX_DOWNLOAD_BYTES
+                || nextBytes > MAX_DOWNLOAD_BYTES - received;
+    }
+
+    /** Ordinary downloads may upgrade HTTP to HTTPS, but may not change host. */
+    public static boolean isAllowedRedirect(String from, String to) {
+        try {
+            URL a = new URL(from);
+            URL b = new URL(to);
+            if (!("http".equalsIgnoreCase(a.getProtocol())
+                    || "https".equalsIgnoreCase(a.getProtocol()))) return false;
+            if (!("http".equalsIgnoreCase(b.getProtocol())
+                    || "https".equalsIgnoreCase(b.getProtocol()))) return false;
+            if ("https".equalsIgnoreCase(a.getProtocol())
+                    && !"https".equalsIgnoreCase(b.getProtocol())) return false;
+            if (a.getUserInfo() != null || b.getUserInfo() != null) return false;
+            if (!a.getHost().equalsIgnoreCase(b.getHost())) return false;
+            int ap=a.getPort()<0?("https".equalsIgnoreCase(a.getProtocol())?443:80):a.getPort();
+            int bp=b.getPort()<0?("https".equalsIgnoreCase(b.getProtocol())?443:80):b.getPort();
+            if("http".equalsIgnoreCase(a.getProtocol())
+                    && "https".equalsIgnoreCase(b.getProtocol())) return bp==443;
+            return ap==bp;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     public static final class Task {
         public String id,url,userAgent;
         public volatile String name,mime,error="",uri="",tree="";
@@ -118,24 +148,8 @@ public final class DownloadCenter {
     private Uri publicFile(Task t){
         String stored=t.uri==null?"":t.uri;
         Uri old=stored.isEmpty()?null:Uri.parse(stored);
-        if(old!=null&&canRead(old))return old;
-        if(Build.VERSION.SDK_INT<29||t.name==null||t.name.isEmpty())return old;
-        String[] projection={"_id",MediaStore.MediaColumns.SIZE};
-        String[] selections={MediaStore.MediaColumns.DISPLAY_NAME+"=? AND "+MediaStore.MediaColumns.RELATIVE_PATH+"=? AND "+MediaStore.MediaColumns.IS_PENDING+"=0",MediaStore.MediaColumns.DISPLAY_NAME+"=? AND "+MediaStore.MediaColumns.IS_PENDING+"=0"};
-        String[][] args={{t.name,Environment.DIRECTORY_DOWNLOADS+"/"},{t.name}};
-        for(int q=0;q<selections.length;q++)try(Cursor c=app.getContentResolver().query(MediaStore.Downloads.EXTERNAL_CONTENT_URI,projection,selections[q],args[q],null)){
-            if(c==null)continue;
-            int id=c.getColumnIndexOrThrow("_id"),size=c.getColumnIndexOrThrow(MediaStore.MediaColumns.SIZE);
-            while(c.moveToNext()){
-                long bytes=c.isNull(size)?-1:c.getLong(size);
-                if(t.done>0&&bytes>=0&&bytes!=t.done)continue;
-                Uri found=android.content.ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI,c.getLong(id));
-                if(canRead(found)){
-                    synchronized(tasks){if(byId(t.id)==t&&!found.toString().equals(t.uri)){t.uri=found.toString();save();}}
-                    return found;
-                }
-            }
-        }catch(Throwable ignored){}
+        // A MediaStore URI is the file identity. Never rebind a missing row
+        // by display name/size: another user file could be opened or deleted.
         return old;
     }
     private boolean canRead(Uri uri){
@@ -235,7 +249,7 @@ public final class DownloadCenter {
     private boolean deleteUri(int dest,String value){
         try{
             if(value.isEmpty())return true;
-            if(dest==DEST_PRIVATE){File f=new File(value);return !f.exists()||f.delete();}
+            if(dest==DEST_PRIVATE){File f=new File(value);if(!isPrivateFile(f))return false;return !f.exists()||f.delete();}
             Uri uri=Uri.parse(value);
             if(dest==DEST_TREE)return DocumentsContract.deleteDocument(app.getContentResolver(),uri);
             int deleted=app.getContentResolver().delete(uri,null,null);
@@ -270,8 +284,10 @@ public final class DownloadCenter {
                 if(cookie!=null&&!cookie.isEmpty())c.setRequestProperty("Cookie",cookie);
                 int status=c.getResponseCode();
                 if(status>=300&&status<400){
-                    String loc=c.getHeaderField("Location");c.disconnect();if(loc==null)throw new IOException("下载地址已失效");
-                    URL next=new URL(u,loc);if("https".equals(u.getProtocol())&&!"https".equals(next.getProtocol()))throw new IOException("下载重定向不安全");
+                    String loc=c.getHeaderField("Location");c.disconnect();
+                    if(loc==null||loc.trim().isEmpty())throw new IOException("下载地址已失效");
+                    URL next=new URL(u,loc);
+                    if(!isAllowedRedirect(u.toString(),next.toString()))throw new IOException("下载重定向 host 不安全");
                     u=next;continue;
                 }
                 if(status!=200)throw new IOException("服务器返回 HTTP "+status);
@@ -279,6 +295,7 @@ public final class DownloadCenter {
             }
             if(c==null||c.getResponseCode()!=200)throw new IOException("下载地址重定向过多");
             check(r);long length=c.getContentLengthLong();
+            if(length>MAX_DOWNLOAD_BYTES)throw new IOException("下载超过单任务大小上限");
             String disposition=c.getHeaderField("Content-Disposition");
             String mime=mimeFor(t.name,c.getContentType());
             String name=disposition==null?t.name:safeName(URLUtil.guessFileName(u.toString(),disposition,mime));
@@ -298,7 +315,10 @@ public final class DownloadCenter {
             }
             notifyChanged();byte[] buf=new byte[32768];int n;long tick=android.os.SystemClock.uptimeMillis();
             t.speedAt=tick;t.speedBytes=t.done;t.speedBps=0;
-            while((n=r.input.read(buf))!=-1){check(r);out.write(buf,0,n);synchronized(tasks){check(r);t.done+=n;}
+            while((n=r.input.read(buf))!=-1){
+                check(r);
+                if(wouldExceedDownloadLimit(t.done,n))throw new IOException("下载超过单任务大小上限");
+                out.write(buf,0,n);synchronized(tasks){check(r);t.done+=n;}
                 long now=android.os.SystemClock.uptimeMillis();if(now-tick>=400){tick=now;sampleSpeed(t);notifyChanged();}}
             if(length>=0&&t.done!=length)throw new IOException("下载不完整（"+human(t.done)+" / "+human(length)+"），请重试");
             out.flush();out.close();out=null;check(r);
@@ -378,6 +398,13 @@ public final class DownloadCenter {
         if(t.uri==null||t.uri.isEmpty())return null;
         return Uri.parse(t.uri);
     }
+    /** Open through the canonical provider boundary; callers never use Task.uri directly. */
+    public InputStream openReadStream(Task t){
+        Uri uri=contentUri(t);
+        if(uri==null)return null;
+        try{return app.getContentResolver().openInputStream(uri);}catch(Throwable ignored){return null;}
+    }
+
     private void markMissing(Task t){
         if(t==null||t.status!=ST_DONE)return;
         synchronized(tasks){

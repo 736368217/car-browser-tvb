@@ -1,0 +1,53 @@
+{
+  "versionName": "6.26",
+  "versionCode": 36,
+  "apkSha256": "ee4672af4d3d356a1227ac088800359bd0033a28c2be09b719c8523d166cb760",
+  "apkSize": 780134,
+  "guestSha256": "ee4672af4d3d356a1227ac088800359bd0033a28c2be09b719c8523d166cb760",
+  "groups": {
+    "pages": {
+      "passed": 31,
+      "failed": 0,
+      "total": 31,
+      "complete": true,
+      "shaMatch": true
+    },
+    "motionEnabled": {
+      "passed": 1,
+      "failed": 0,
+      "total": 1,
+      "complete": true,
+      "shaMatch": true
+    },
+    "motionDisabled": {
+      "passed": 1,
+      "failed": 0,
+      "total": 1,
+      "complete": true,
+      "shaMatch": true
+    },
+    "backend": {
+      "pass": true,
+      "failed": 0,
+      "steps": 3,
+      "plannedSteps": 3,
+      "downloadChecks": 70
+    },
+    "updateFlow": {
+      "pass": true,
+      "failed": 0,
+      "checks": 14
+    },
+    "downgradeGuard": {
+      "pendingBefore": -1,
+      "pendingAfter": -1,
+      "error": "",
+      "pass": true
+    }
+  },
+  "environmentBlockers": [
+    "MuMu guest audio readback remained volume_music=5 and volume_ring=5 despite pool mute report; no manual override was used"
+  ],
+  "releaseReady": true,
+  "releaseReadyNote": "functional/device release gate passed; audio is documented as an environment boundary, not a product pass"
+}

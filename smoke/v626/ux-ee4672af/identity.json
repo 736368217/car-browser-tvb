@@ -1,0 +1,51 @@
+{
+  "package": "com.carweb.tvb",
+  "versionName": "6.26",
+  "versionCode": 36,
+  "apk": "dist/car-browser-6.26.apk",
+  "apkSize": 780134,
+  "apkSha256": "ee4672af4d3d356a1227ac088800359bd0033a28c2be09b719c8523d166cb760",
+  "guestSha256": "ee4672af4d3d356a1227ac088800359bd0033a28c2be09b719c8523d166cb760",
+  "guestVersion": "6.26",
+  "guestVersionCode": 36,
+  "display": {
+    "base": "2880x1620 160dpi noscale",
+    "current": "2880x1620 app=2880x1620",
+    "configuration": "w2880dp h1620dp 160dpi land",
+    "source": "vm0 guest dumpsys window displays"
+  },
+  "animation": {
+    "enabled": {
+      "window": 1.0,
+      "transition": 1.0,
+      "animator": 1.0
+    },
+    "disabled": {
+      "window": 0.0,
+      "transition": 0.0,
+      "animator": 0.0
+    },
+    "restored": {
+      "window": 0.5,
+      "transition": 0.5,
+      "animator": 0.5
+    }
+  },
+  "audio": {
+    "hostMutePolicy": "pool reported mute applied; guest readback remained music=5/ring=5",
+    "guestMusic": 5,
+    "guestRing": 5,
+    "guestSoundEffects": 0,
+    "passed": false
+  },
+  "device": {
+    "managerVersion": "6.8.7.0",
+    "android": "15/API 35",
+    "vmIndex": "0"
+  },
+  "release": {
+    "published": false,
+    "functionalTestsReady": true,
+    "reason": "functional/device gates passed; audio readback remains an environment boundary and is not claimed as muted"
+  }
+}

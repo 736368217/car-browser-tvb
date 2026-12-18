@@ -333,25 +333,95 @@ public final class UpdateChecker {
         return sb.toString();
     }
 
+    private static boolean isGithubAssetHost(String host) {
+        if (host == null) return false;
+        String h = host.toLowerCase(Locale.US);
+        return "objects.githubusercontent.com".equals(h)
+                || "release-assets.githubusercontent.com".equals(h);
+    }
+
+    private static boolean isDefaultHttpsPort(URL url) {
+        return url.getPort() < 0 || url.getPort() == 443;
+    }
+
     /**
      * 下载域名白名单：只认 HTTPS + R2 分发域名及列明的 GitHub 资源域名。
+     * 非默认端口、用户信息和不明 host 一律拒绝。
      */
     public static boolean isAllowedDownloadUrl(String value) {
         if (value == null || value.isEmpty()) return false;
         try {
             URL u = new URL(value);
-            if (!"https".equalsIgnoreCase(u.getProtocol())) return false;
+            if (!"https".equalsIgnoreCase(u.getProtocol())
+                    || !isDefaultHttpsPort(u)) return false;
             if (u.getUserInfo() != null && !u.getUserInfo().isEmpty()) return false;
             String host = u.getHost();
             if (host == null) return false;
             host = host.toLowerCase(Locale.US);
             return "dl.736.de5.net".equals(host)
                     || "github.com".equals(host)
-                    || "objects.githubusercontent.com".equals(host)
-                    || "release-assets.githubusercontent.com".equals(host)
+                    || isGithubAssetHost(host)
                     || "raw.githubusercontent.com".equals(host);
         } catch (Exception e) {
             return false;
         }
+    }
+
+    /**
+     * Redirect policy for an update download. R2 stays on its own origin;
+     * GitHub may hand an asset from github.com to one of its two known asset
+     * hosts, but never to an unrelated HTTPS host.
+     */
+    public static boolean isAllowedUpdateRedirect(String from, String to) {
+        if (!isAllowedDownloadUrl(from) || !isAllowedDownloadUrl(to)) return false;
+        try {
+            URL a = new URL(from);
+            URL b = new URL(to);
+            String ah = a.getHost().toLowerCase(Locale.US);
+            String bh = b.getHost().toLowerCase(Locale.US);
+            if (ah.equals(bh)) return true;
+            return ("github.com".equals(ah) || isGithubAssetHost(ah))
+                    && isGithubAssetHost(bh);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * Resolve an update URL without allowing HttpURLConnection's implicit
+     * cross-host redirect behavior. The returned URL is the exact final hop
+     * that the DownloadManager receives.
+     */
+    public static String resolveAllowedDownloadUrl(String source) throws Exception {
+        if (!isAllowedDownloadUrl(source)) throw new IllegalStateException("下载地址不可信");
+        URL current = new URL(source);
+        for (int hop = 0; hop < 6; hop++) {
+            HttpURLConnection conn = null;
+            try {
+                conn = (HttpURLConnection) current.openConnection();
+                conn.setInstanceFollowRedirects(false);
+                conn.setRequestMethod("HEAD");
+                conn.setConnectTimeout(5000);
+                conn.setReadTimeout(8000);
+                conn.setRequestProperty("User-Agent", SOFTWARE + "-car/" + BuildConfig.VERSION_NAME);
+                int code = conn.getResponseCode();
+                if (code >= 200 && code < 300) return current.toString();
+                if (code < 300 || code >= 400) {
+                    throw new IllegalStateException("更新地址 HTTP " + code);
+                }
+                String location = conn.getHeaderField("Location");
+                if (location == null || location.trim().isEmpty()) {
+                    throw new IllegalStateException("更新地址重定向缺少目标");
+                }
+                URL next = new URL(current, location);
+                if (!isAllowedUpdateRedirect(current.toString(), next.toString())) {
+                    throw new IllegalStateException("更新地址重定向到不可信 host");
+                }
+                current = next;
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        }
+        throw new IllegalStateException("更新地址重定向过多");
     }
 }

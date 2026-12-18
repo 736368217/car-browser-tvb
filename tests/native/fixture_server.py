@@ -18,6 +18,8 @@ class Handler(BaseHTTPRequestHandler):
    data=(ARTICLE if route=='/article' else '<meta charset="utf-8"><title>第二页</title><h1>第二页</h1><a href="/article">返回文章</a>').encode();self.send_response(200);self.send_header('Content-Type','text/html;charset=utf-8');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data);return
   if route=='/cut.bin':
    self.send_response(200);self.send_header('Content-Length','32768');self.send_header('Content-Type','application/octet-stream');self.end_headers();self.wfile.write(b'x'*1024);self.wfile.flush();self.close_connection=True;return
+  if route=='/chunked.bin':
+   self.send_response(200);self.send_header('Content-Type','application/octet-stream');self.end_headers();self.wfile.write(PAYLOAD);self.wfile.flush();return
   if route=='/missing.zip':self.send_error(404);return
   if route not in ('/small.bin','/percent','/note.txt','/slow.bin','/big.bin'):self.send_error(404);return
   data=PAYLOAD if route=='/small.bin' else (b'x'*1048576 if route=='/slow.bin' else (b'x'*8388608 if route=='/big.bin' else b'car-browser audit\n'))

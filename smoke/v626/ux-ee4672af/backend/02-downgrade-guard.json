@@ -1,0 +1,305 @@
+{
+  "nodes": [
+    {
+      "class": "android.widget.FrameLayout",
+      "package": "com.mumu.store",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        792,
+        702,
+        2088,
+        918
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.mumu.store",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        808,
+        718,
+        2072,
+        902
+      ]
+    },
+    {
+      "class": "android.widget.FrameLayout",
+      "package": "com.mumu.store",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        808,
+        718,
+        2072,
+        902
+      ]
+    },
+    {
+      "class": "android.widget.FrameLayout",
+      "package": "com.mumu.store",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        808,
+        718,
+        2072,
+        902
+      ]
+    },
+    {
+      "class": "android.widget.FrameLayout",
+      "package": "com.mumu.store",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        808,
+        718,
+        2072,
+        902
+      ]
+    },
+    {
+      "class": "androidx.appcompat.widget.LinearLayoutCompat",
+      "package": "com.mumu.store",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        808,
+        718,
+        2072,
+        902
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.mumu.store",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        808,
+        718,
+        2072,
+        776
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.mumu.store",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        808,
+        718,
+        2072,
+        768
+      ]
+    },
+    {
+      "class": "android.widget.ImageView",
+      "package": "com.mumu.store",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        832,
+        736,
+        864,
+        768
+      ]
+    },
+    {
+      "text": "车览浏览器",
+      "class": "android.widget.TextView",
+      "package": "com.mumu.store",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        872,
+        736,
+        2048,
+        768
+      ]
+    },
+    {
+      "class": "android.view.View",
+      "package": "com.mumu.store",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        808,
+        768,
+        2072,
+        776
+      ]
+    },
+    {
+      "class": "android.widget.FrameLayout",
+      "package": "com.mumu.store",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        808,
+        776,
+        2072,
+        824
+      ]
+    },
+    {
+      "class": "android.widget.ScrollView",
+      "package": "com.mumu.store",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        808,
+        776,
+        2072,
+        798
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.mumu.store",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        808,
+        776,
+        2072,
+        798
+      ]
+    },
+    {
+      "text": "要更新此应用吗？当前数据不会丢失。",
+      "class": "android.widget.TextView",
+      "package": "com.mumu.store",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        808,
+        776,
+        2072,
+        798
+      ]
+    },
+    {
+      "class": "android.widget.FrameLayout",
+      "package": "com.mumu.store",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        808,
+        824,
+        2072,
+        840
+      ]
+    },
+    {
+      "class": "android.widget.ScrollView",
+      "package": "com.mumu.store",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        808,
+        840,
+        2072,
+        902
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.mumu.store",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        808,
+        840,
+        2072,
+        902
+      ]
+    },
+    {
+      "text": "取消",
+      "class": "android.widget.Button",
+      "package": "com.mumu.store",
+      "clickable": true,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        1932,
+        844,
+        1996,
+        898
+      ]
+    },
+    {
+      "text": "更新",
+      "class": "android.widget.Button",
+      "package": "com.mumu.store",
+      "clickable": true,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        1996,
+        844,
+        2060,
+        898
+      ]
+    }
+  ],
+  "nativeViews": [
+    {
+      "text": "1",
+      "textPx": 22,
+      "color": "#FF0C1520",
+      "bounds": [
+        524,
+        32,
+        556,
+        64
+      ]
+    },
+    {
+      "text": "",
+      "textPx": 44,
+      "color": "#FFE8EDF2",
+      "bounds": [
+        675,
+        22,
+        2279,
+        134
+      ]
+    },
+    {
+      "text": "发布通道版本过旧，已阻止安装降级包",
+      "textPx": 34,
+      "color": "#FFF2F4F8",
+      "bounds": [
+        1099,
+        1439,
+        1781,
+        1548
+      ]
+    }
+  ],
+  "width": 2880,
+  "height": 1620
+}

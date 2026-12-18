@@ -1,0 +1,38 @@
+{
+  "failed": 0,
+  "steps": [
+    {
+      "name": "00-final-motion",
+      "action": {
+        "name": "final-motion",
+        "op": "motion",
+        "profile": "animated",
+        "expect": [
+          "地址栏",
+          "菜单"
+        ],
+        "absent": [
+          "退出全屏",
+          "应用内返回"
+        ]
+      },
+      "pass": true
+    }
+  ],
+  "plannedSteps": 1,
+  "completedSteps": 1,
+  "aborted": false,
+  "complete": true,
+  "topError": "",
+  "expectedSha": "ee4672af4d3d356a1227ac088800359bd0033a28c2be09b719c8523d166cb760",
+  "guestSha": "ee4672af4d3d356a1227ac088800359bd0033a28c2be09b719c8523d166cb760",
+  "shaMatch": true,
+  "expectedVersion": "6.26",
+  "guestVersion": "6.26",
+  "expectedVersionCode": 36,
+  "guestVersionCode": 36,
+  "pid": 2999,
+  "package": "com.carweb.tvb",
+  "apkPath": "\/data\/app\/~~oJI9QHpwY9fbD5QgKBpk9Q==\/com.carweb.tvb-qfah36BCnqo3rE2AdMHoCA==\/base.apk",
+  "sha256": "ee4672af4d3d356a1227ac088800359bd0033a28c2be09b719c8523d166cb760"
+}

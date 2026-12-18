@@ -1,0 +1,535 @@
+{
+  "pass": true,
+  "fixturePrefix": "audit620-mxt9r8z7",
+  "cleanupMatched": 8,
+  "cleanupRemaining": 0,
+  "checks": [
+    {
+      "name": "download terminated: audit620-mxt9r8z7-private.bin",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "download state audit620-mxt9r8z7-private.bin",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "private completed",
+      "pass": true,
+      "detail": "status=2 done=12288 total=12288 uri=\/storage\/emulated\/0\/Android\/data\/com.carweb.tvb\/files\/Download\/audit620-mxt9r8z7-private.bin"
+    },
+    {
+      "name": "private bytes readable",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "private task readable after center reload",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "private bytes readable after center reload",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "download terminated: audit620-mxt9r8z7-private (1).bin",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "download state audit620-mxt9r8z7-private (1).bin",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "duplicate name protected",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "download terminated: audit%20note.txt",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "download state audit%20note.txt",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "provider percent filename bytes",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "download terminated: audit620-mxt9r8z7-chunked.bin",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "download state audit620-mxt9r8z7-chunked.bin",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "chunked response without length completes",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "download terminated: audit620-mxt9r8z7-cut.bin",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "download state audit620-mxt9r8z7-cut.bin",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "truncated response fails",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "cancel state",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "download terminated: audit620-mxt9r8z7-slow.bin",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "download state audit620-mxt9r8z7-slow.bin",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "immediate retry completes",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "download terminated: audit620-mxt9r8z7-missing.bin",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "download state audit620-mxt9r8z7-missing.bin",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "missing private file marked retryable",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "download terminated: audit620-mxt9r8z7-missing.bin",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "download state audit620-mxt9r8z7-missing.bin",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "missing private file retry succeeds",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "forget preserves file",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "download terminated: audit620-mxt9r8z7-public.bin",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "download state audit620-mxt9r8z7-public.bin",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "public bytes readable",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "public MediaStore URI is not rebound after restart",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "stale public URI exposes no replacement bytes",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "unsupported URL rejected before task",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "owned task cleanup",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "manifest valid accepted",
+      "pass": true,
+      "detail": "{\"tag\":\"v6.20\",\"versionName\":\"6.20\",\"apkName\":\"car-browser-6.20.apk\",\"apkUrl\":\"https:\\\/\\\/dl.736.de5.net\\\/car-browser\\\/car-browser-6.20.apk\",\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"notes\":\"audit\",\"versionCode\":31,\"size\":12345}"
+    },
+    {
+      "name": "manifest rejects foreign host",
+      "pass": true,
+      "detail": "foreign host"
+    },
+    {
+      "name": "manifest rejects path traversal",
+      "pass": true,
+      "detail": "path traversal"
+    },
+    {
+      "name": "manifest rejects invalid sha",
+      "pass": true,
+      "detail": "invalid sha"
+    },
+    {
+      "name": "manifest rejects missing sha",
+      "pass": true,
+      "detail": "missing sha"
+    },
+    {
+      "name": "manifest rejects invalid size",
+      "pass": true,
+      "detail": "invalid size"
+    },
+    {
+      "name": "manifest rejects query suffix",
+      "pass": true,
+      "detail": "query suffix"
+    },
+    {
+      "name": "manifest rejects wrong project",
+      "pass": true,
+      "detail": "wrong project"
+    },
+    {
+      "name": "artifact exact sha and size accepted",
+      "pass": true,
+      "detail": "exact match"
+    },
+    {
+      "name": "artifact wrong digest rejected",
+      "pass": true,
+      "detail": "wrong sha"
+    },
+    {
+      "name": "artifact wrong byte count rejected",
+      "pass": true,
+      "detail": "wrong size"
+    },
+    {
+      "name": "GitHub fallback size-only rejected",
+      "pass": true,
+      "detail": "digest required for automatic install"
+    },
+    {
+      "name": "artifact missing expected evidence rejected",
+      "pass": true,
+      "detail": "no expected size or sha"
+    },
+    {
+      "name": "version numeric ordering",
+      "pass": true,
+      "detail": "6.20 > 6.19"
+    },
+    {
+      "name": "R2 same-host redirect accepted",
+      "pass": true,
+      "detail": "same host"
+    },
+    {
+      "name": "GitHub asset redirect accepted",
+      "pass": true,
+      "detail": "known asset host"
+    },
+    {
+      "name": "update cross-host redirect rejected",
+      "pass": true,
+      "detail": "cross host"
+    },
+    {
+      "name": "update http downgrade rejected",
+      "pass": true,
+      "detail": "https downgrade"
+    },
+    {
+      "name": "update non-default port rejected",
+      "pass": true,
+      "detail": "port"
+    },
+    {
+      "name": "site URL rejects missing host",
+      "pass": true,
+      "detail": "missing host"
+    },
+    {
+      "name": "site URL accepts https host",
+      "pass": true,
+      "detail": "valid https"
+    },
+    {
+      "name": "site canonical rejects non-http",
+      "pass": true,
+      "detail": "ftp rejected"
+    },
+    {
+      "name": "download same-host HTTPS upgrade",
+      "pass": true,
+      "detail": "same host upgrade"
+    },
+    {
+      "name": "download cross-host redirect rejected",
+      "pass": true,
+      "detail": "cross host"
+    },
+    {
+      "name": "download HTTPS downgrade rejected",
+      "pass": true,
+      "detail": "downgrade"
+    },
+    {
+      "name": "download limit accepts exact cap",
+      "pass": true,
+      "detail": "exact cap"
+    },
+    {
+      "name": "download limit rejects overflow",
+      "pass": true,
+      "detail": "over cap"
+    },
+    {
+      "name": "safe filename case 1",
+      "pass": true,
+      "detail": "9 UTF-8 bytes"
+    },
+    {
+      "name": "safe filename case 2",
+      "pass": true,
+      "detail": "220 UTF-8 bytes"
+    },
+    {
+      "name": "safe filename case 3",
+      "pass": true,
+      "detail": "220 UTF-8 bytes"
+    },
+    {
+      "name": "safe filename case 4",
+      "pass": true,
+      "detail": "220 UTF-8 bytes"
+    },
+    {
+      "name": "safe filename case 5",
+      "pass": true,
+      "detail": "219 UTF-8 bytes"
+    },
+    {
+      "name": "safe filename case 6",
+      "pass": true,
+      "detail": "220 UTF-8 bytes"
+    },
+    {
+      "name": "safe filename case 7",
+      "pass": true,
+      "detail": "220 UTF-8 bytes"
+    }
+  ],
+  "failed": 0,
+  "updateAudit": {
+    "pass": true,
+    "failed": 0,
+    "checks": [
+      {
+        "name": "manifest valid accepted",
+        "pass": true,
+        "detail": "{\"tag\":\"v6.20\",\"versionName\":\"6.20\",\"apkName\":\"car-browser-6.20.apk\",\"apkUrl\":\"https:\\\/\\\/dl.736.de5.net\\\/car-browser\\\/car-browser-6.20.apk\",\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"notes\":\"audit\",\"versionCode\":31,\"size\":12345}"
+      },
+      {
+        "name": "manifest rejects foreign host",
+        "pass": true,
+        "detail": "foreign host"
+      },
+      {
+        "name": "manifest rejects path traversal",
+        "pass": true,
+        "detail": "path traversal"
+      },
+      {
+        "name": "manifest rejects invalid sha",
+        "pass": true,
+        "detail": "invalid sha"
+      },
+      {
+        "name": "manifest rejects missing sha",
+        "pass": true,
+        "detail": "missing sha"
+      },
+      {
+        "name": "manifest rejects invalid size",
+        "pass": true,
+        "detail": "invalid size"
+      },
+      {
+        "name": "manifest rejects query suffix",
+        "pass": true,
+        "detail": "query suffix"
+      },
+      {
+        "name": "manifest rejects wrong project",
+        "pass": true,
+        "detail": "wrong project"
+      },
+      {
+        "name": "artifact exact sha and size accepted",
+        "pass": true,
+        "detail": "exact match"
+      },
+      {
+        "name": "artifact wrong digest rejected",
+        "pass": true,
+        "detail": "wrong sha"
+      },
+      {
+        "name": "artifact wrong byte count rejected",
+        "pass": true,
+        "detail": "wrong size"
+      },
+      {
+        "name": "GitHub fallback size-only rejected",
+        "pass": true,
+        "detail": "digest required for automatic install"
+      },
+      {
+        "name": "artifact missing expected evidence rejected",
+        "pass": true,
+        "detail": "no expected size or sha"
+      },
+      {
+        "name": "version numeric ordering",
+        "pass": true,
+        "detail": "6.20 > 6.19"
+      },
+      {
+        "name": "R2 same-host redirect accepted",
+        "pass": true,
+        "detail": "same host"
+      },
+      {
+        "name": "GitHub asset redirect accepted",
+        "pass": true,
+        "detail": "known asset host"
+      },
+      {
+        "name": "update cross-host redirect rejected",
+        "pass": true,
+        "detail": "cross host"
+      },
+      {
+        "name": "update http downgrade rejected",
+        "pass": true,
+        "detail": "https downgrade"
+      },
+      {
+        "name": "update non-default port rejected",
+        "pass": true,
+        "detail": "port"
+      },
+      {
+        "name": "site URL rejects missing host",
+        "pass": true,
+        "detail": "missing host"
+      },
+      {
+        "name": "site URL accepts https host",
+        "pass": true,
+        "detail": "valid https"
+      },
+      {
+        "name": "site canonical rejects non-http",
+        "pass": true,
+        "detail": "ftp rejected"
+      },
+      {
+        "name": "download same-host HTTPS upgrade",
+        "pass": true,
+        "detail": "same host upgrade"
+      },
+      {
+        "name": "download cross-host redirect rejected",
+        "pass": true,
+        "detail": "cross host"
+      },
+      {
+        "name": "download HTTPS downgrade rejected",
+        "pass": true,
+        "detail": "downgrade"
+      },
+      {
+        "name": "download limit accepts exact cap",
+        "pass": true,
+        "detail": "exact cap"
+      },
+      {
+        "name": "download limit rejects overflow",
+        "pass": true,
+        "detail": "over cap"
+      },
+      {
+        "name": "safe filename case 1",
+        "pass": true,
+        "detail": "9 UTF-8 bytes"
+      },
+      {
+        "name": "safe filename case 2",
+        "pass": true,
+        "detail": "220 UTF-8 bytes"
+      },
+      {
+        "name": "safe filename case 3",
+        "pass": true,
+        "detail": "220 UTF-8 bytes"
+      },
+      {
+        "name": "safe filename case 4",
+        "pass": true,
+        "detail": "220 UTF-8 bytes"
+      },
+      {
+        "name": "safe filename case 5",
+        "pass": true,
+        "detail": "219 UTF-8 bytes"
+      },
+      {
+        "name": "safe filename case 6",
+        "pass": true,
+        "detail": "220 UTF-8 bytes"
+      },
+      {
+        "name": "safe filename case 7",
+        "pass": true,
+        "detail": "220 UTF-8 bytes"
+      }
+    ]
+  }
+}

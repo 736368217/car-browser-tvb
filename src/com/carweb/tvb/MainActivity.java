@@ -1716,6 +1716,7 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
     private String pendingVersion = "";
     private int pendingVersionCode = 0;
     private long updateRequestGeneration = 0L;
+    private boolean updateDownloadResolving = false;
     private boolean activityDestroyed = false;
     private BroadcastReceiver downloadReceiver;
 
@@ -1880,46 +1881,80 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
             showStatus("已有一次下载在进行", 1800);
             return;
         }
-        if (updateResult.versionCode <= 0
-                || updateResult.sha256 == null || !updateResult.sha256.matches("[0-9a-fA-F]{64}")) {
+        if (updateDownloadResolving) {
+            showStatus("正在验证下载地址", 1800);
+            return;
+        }
+        final UpdateChecker.Result result = updateResult;
+        if (result.versionCode <= 0 || result.sha256 == null
+                || !result.sha256.matches("[0-9a-fA-F]{64}")) {
             updateStatusText = "无法自动安装：缺少完整身份";
             updateErrorText = "当前来源没有可验证的 SHA-256 或 versionCode，请打开官方手动下载页。";
             refreshUpdateCard();
             showStatus("当前来源缺少完整身份，请手动下载", 3200);
             return;
         }
-        DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-        if (dm == null) {
-            showStatus("系统下载服务不可用", 2200);
-            return;
-        }
-        if (!UpdateChecker.isAllowedDownloadUrl(updateResult.apkUrl)
-                || !updateResult.apkName.matches("[A-Za-z0-9][A-Za-z0-9._-]*\\.apk")) {
+        if (!UpdateChecker.isAllowedDownloadUrl(result.apkUrl)
+                || !result.apkName.matches("[A-Za-z0-9][A-Za-z0-9._-]*\\.apk")) {
             updateStatusText = "下载地址无效";
             updateErrorText = "请重新检查更新，或打开官方手动下载页";
             refreshUpdateCard();
             return;
         }
+        final long requestGeneration = updateRequestGeneration;
+        updateDownloadResolving = true;
+        updateStatusText = "正在验证下载地址…";
+        updateErrorText = "";
+        refreshUpdateCard();
+        new Thread(() -> {
+            String resolved = "";
+            String error = "";
+            try {
+                resolved = UpdateChecker.resolveAllowedDownloadUrl(result.apkUrl);
+            } catch (Throwable t) {
+                error = t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage();
+            }
+            final String finalUrl = resolved;
+            final String finalError = error;
+            uiHandler.post(() -> {
+                if (activityDestroyed || requestGeneration != updateRequestGeneration) return;
+                updateDownloadResolving = false;
+                if (finalUrl.isEmpty()) {
+                    updateStatusText = "下载地址无效";
+                    updateErrorText = "无法验证发布地址：" + finalError;
+                    refreshUpdateCard();
+                    showStatus("更新地址验证失败，已阻止下载", 3200);
+                    return;
+                }
+                enqueueResolvedUpdateDownload(finalUrl, result);
+            });
+        }, "update-download-preflight").start();
+    }
+
+    private void enqueueResolvedUpdateDownload(String url, UpdateChecker.Result result) {
+        DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+        if (dm == null) {
+            showStatus("系统下载服务不可用", 2200);
+            return;
+        }
         try {
-            DownloadManager.Request req =
-                    new DownloadManager.Request(Uri.parse(updateResult.apkUrl));
+            DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
             req.setMimeType("application/vnd.android.package-archive");
             req.addRequestHeader("Accept", "application/octet-stream");
-            req.setTitle("车览浏览器 " + updateResult.versionName);
+            req.setTitle("车览浏览器 " + result.versionName);
             req.setDescription("正在下载更新");
-            req.setNotificationVisibility(
-                    DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-            req.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS,
-                    updateResult.apkName);
+            req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            req.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, result.apkName);
             pendingDownloadId = dm.enqueue(req);
-            pendingSha = updateResult.sha256 == null ? "" : updateResult.sha256;
-            pendingSize = updateResult.size;
-            pendingVersionCode = updateResult.versionCode;
+            pendingSha = result.sha256;
+            pendingSize = result.size;
+            pendingVersion = result.versionName;
+            pendingVersionCode = result.versionCode;
             saveUiState();
-            updateStatusText = "正在下载 " + updateResult.versionName + "…";
+            updateStatusText = "正在下载 " + result.versionName + "…";
             updateErrorText = "";
             refreshUpdateCard();
-            showStatus("开始下载 " + updateResult.versionName, 2200);
+            showStatus("开始下载 " + result.versionName, 2200);
         } catch (Throwable t) {
             pendingDownloadId = -1L;
             saveUiState();
@@ -2671,10 +2706,7 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
     }
 
     private java.io.InputStream openTaskStream(DownloadCenter.Task t) {
-        try {
-            if(t.dest == DownloadCenter.DEST_PRIVATE) return new java.io.FileInputStream(t.uri);
-            return getContentResolver().openInputStream(Uri.parse(t.uri));
-        } catch(Throwable e) { return null; }
+        return DownloadCenter.get(this).openReadStream(t);
     }
 
     private int widthPx() { return getResources().getDisplayMetrics().widthPixels; }

@@ -56,6 +56,8 @@ public final class DownloadAudit {
    check("duplicate name protected",!field(one,"uri").equals(field(two,"uri")));
    Object percent=enqueue("/percent",prefix+"%20note.txt");waitEnd(percent);
    byte[] percentData=contents(percent);check("provider percent filename bytes",new String(percentData,"UTF-8").equals("car-browser audit\n"));
+   Object chunked=enqueue("/chunked.bin",prefix+"-chunked.bin");waitEnd(chunked);
+   byte[] chunkedData=contents(chunked);check("chunked response without length completes",status(chunked)==2&&chunkedData.length==12288);
    Object cut=enqueue("/cut.bin",prefix+"-cut.bin");waitEnd(cut);check("truncated response fails",status(cut)==3);
    Object slow=enqueue("/slow.bin",prefix+"-slow.bin");long until=android.os.SystemClock.uptimeMillis()+6000;
    while((Long)field(slow,"done")==0&&android.os.SystemClock.uptimeMillis()<until)Thread.sleep(80);
@@ -70,11 +72,12 @@ public final class DownloadAudit {
    String saved=(String)field(one,"uri");call("forget",new Class[]{String.class},id(one));check("forget preserves file",new java.io.File(saved).isFile());new java.io.File(saved).delete();
    call("setDestination",new Class[]{int.class},0);Object pub=enqueue("/small.bin",prefix+"-public.bin");waitEnd(pub);
    byte[] publicData=contents(pub);check("public bytes readable",publicData.length==12288&&new String(publicData,0,18,"UTF-8").equals("car-browser audit\n"));
-   setField(pub,"uri","content://media/external/downloads/0");persist();center=reloadCenter();Object recoveredPublic=call("byId",new Class[]{String.class},id(pub));
+   String staleUri="content://media/external/downloads/999999999";
+   setField(pub,"uri",staleUri);persist();center=reloadCenter();Object recoveredPublic=call("byId",new Class[]{String.class},id(pub));
    boolean publicOpen=recoveredPublic!=null&&(Boolean)call("fileExists",new Class[]{taskType},recoveredPublic);
-   check("public MediaStore URI recovered after app restart",publicOpen&&!"content://media/external/downloads/0".equals(field(recoveredPublic,"uri")));
+   check("public MediaStore URI is not rebound after restart",!publicOpen&&recoveredPublic!=null&&staleUri.equals(field(recoveredPublic,"uri")));
    byte[] recoveredPublicData=recoveredPublic==null?new byte[0]:contents(recoveredPublic);
-   check("recovered public bytes readable",recoveredPublicData.length==12288&&new String(recoveredPublicData,0,18,"UTF-8").equals("car-browser audit\n"));
+   check("stale public URI exposes no replacement bytes",recoveredPublicData.length==0);
    pub=recoveredPublic;
    if(!originalTree.isEmpty()){
     call("setDestination",new Class[]{int.class},2);Object saf=enqueue("/small.bin",prefix+"-saf.bin");waitEnd(saf);

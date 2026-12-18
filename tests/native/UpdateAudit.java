@@ -64,14 +64,37 @@ public final class UpdateAudit {
         Method compare=updater.getMethod("compareVersions",String.class,String.class);
         check("version numeric ordering",(Integer)compare.invoke(null,"6.20","6.19")>0
                 &&(Integer)compare.invoke(null,"6.20","6.20.0")==0,"6.20 > 6.19");
+        Method redirect=updater.getMethod("isAllowedUpdateRedirect",String.class,String.class);
+        check("R2 same-host redirect accepted",(Boolean)redirect.invoke(null,
+                "https://dl.736.de5.net/car-browser/a.apk","https://dl.736.de5.net/car-browser/b.apk"),"same host");
+        check("GitHub asset redirect accepted",(Boolean)redirect.invoke(null,
+                "https://github.com/736368217/car-browser-tvb/releases/download/v6.25/car-browser-6.25.apk",
+                "https://release-assets.githubusercontent.com/assets/a"),"known asset host");
+        check("update cross-host redirect rejected",!(Boolean)redirect.invoke(null,
+                "https://dl.736.de5.net/car-browser/a.apk","https://evil.example/a.apk"),"cross host");
+        check("update http downgrade rejected",!(Boolean)redirect.invoke(null,
+                "https://dl.736.de5.net/car-browser/a.apk","http://dl.736.de5.net/car-browser/a.apk"),"https downgrade");
+        Method allowed=updater.getMethod("isAllowedDownloadUrl",String.class);
+        check("update non-default port rejected",!(Boolean)allowed.invoke(null,"https://dl.736.de5.net:8443/car-browser/a.apk"),"port");
+
         Class<?> store=Class.forName("com.carweb.tvb.SiteStore",true,loader);
         Method isHttp=store.getMethod("isHttpUrl",String.class);
         Method canonical=store.getMethod("canonical",String.class);
         check("site URL rejects missing host",!(Boolean)isHttp.invoke(null,"https://?x=1"),"missing host");
         check("site URL accepts https host",(Boolean)isHttp.invoke(null,"https://example.com/path"),"valid https");
         check("site canonical rejects non-http",((String)canonical.invoke(null,"ftp://example.com")).isEmpty(),"ftp rejected");
-
         Class<?> dc=Class.forName("com.carweb.tvb.DownloadCenter",true,loader);
+        Method dlRedirect=dc.getMethod("isAllowedRedirect",String.class,String.class);
+        check("download same-host HTTPS upgrade",(Boolean)dlRedirect.invoke(null,
+                "http://example.com/a","https://example.com/a"),"same host upgrade");
+        check("download cross-host redirect rejected",!(Boolean)dlRedirect.invoke(null,
+                "https://example.com/a","https://other.example/a"),"cross host");
+        check("download HTTPS downgrade rejected",!(Boolean)dlRedirect.invoke(null,
+                "https://example.com/a","http://example.com/a"),"downgrade");
+        Method limit=dc.getMethod("wouldExceedDownloadLimit",long.class,long.class);
+        long max=dc.getField("MAX_DOWNLOAD_BYTES").getLong(null);
+        check("download limit accepts exact cap",!(Boolean)limit.invoke(null,max-4L,4L),"exact cap");
+        check("download limit rejects overflow",(Boolean)limit.invoke(null,max-4L,5L),"over cap");
         Method safe=dc.getDeclaredMethod("safeName",String.class);safe.setAccessible(true);
         String[] inputs={"short.txt","x".repeat(250),"a.txt"+"b".repeat(250),
                 "x".repeat(230)+".zip","界".repeat(100)+".tar.gz",

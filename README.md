@@ -4,12 +4,13 @@
 
 ## 当前状态
 
-截至 **2026-12-07（UTC）**，R2 主通道与 GitHub Release 线上仍提供 **6.24（versionCode 34）**。本地已完成 **6.25（versionCode 35）** 候选的代码、生产构建和 MuMu vm0 验收：`com.carweb.tvb`，780,134 B，SHA-256 `ddfdde8e06b2df4498319d2c5726d6d50de703987a789daa93e74bc175f662a1`；页面 31/31、动效 1/1 + 1/1、下载后端/更新流程/降级保护均通过。线上版本与候选身份、边界见 [VERIFY.md](VERIFY.md)。
+截至 **2026-12-18（UTC）**，线上 R2 与 GitHub Release 仍保持 **6.24（versionCode 34）**。本地已完成 **6.26（versionCode 36）** 候选的剩余风险修复、生产构建和 MuMu vm0 验收：`com.carweb.tvb`，780,134 B，SHA-256 `ee4672af4d3d356a1227ac088800359bd0033a28c2be09b719c8523d166cb760`；页面 31/31、动效 1/1 + 1/1、下载/更新后端 3/3、降级保护均通过。线上身份与候选边界见 [VERIFY.md](VERIFY.md)。
 
-6.25 尚未发布：MuMu 插件拒绝本轮主机/来宾静音策略，`releaseReady=false`，所以没有执行 R2/GitHub 上传或线上更新回读；零跑 B01 Android 12L/API 32 真车也仍待验收。
+6.26 当前为**待发布候选**：已修复更新/普通下载重定向 host 边界、未知长度下载总上限、MediaStore URI 身份误绑和私有文件预览路径绕过；R2/GitHub 尚未上传，待提交推送后执行双通道回读。
 
-6.25 本地候选验收报告：[acceptance-6.25.html](reports/acceptance-6.25.html)，绑定 780,134 B / `ddfdde8e…f662a1`，包含页面、动效、下载和更新结果及未发布边界。
-6.25 证据摘要：[summary.json](smoke/v625/ux-ddfdde8e/summary.json) · [manifest.json](smoke/v625/ux-ddfdde8e/manifest.json)，98 条逐文件 bytes/SHA-256 记录；两份 AppOp 未授权的环境尝试已单独命名，不计入最终通过数。
+6.26 本地候选验收报告：[acceptance-6.26.html](reports/acceptance-6.26.html)，绑定 780,134 B / `ee4672af…166cb760`。
+6.26 证据摘要：[summary.json](smoke/v626/ux-ee4672af/summary.json) · [manifest.json](smoke/v626/ux-ee4672af/manifest.json)，95 条逐文件 bytes/SHA-256 记录；实际文件 96 个（含 manifest）。
+- 6.25 仍是未发布历史候选，见 [6.25 验收报告](reports/acceptance-6.25.html)；不与本轮 SHA 或通过数混算。
 - [6.23 动效优化与验收报告](reports/motion-6.23.html)：内嵌 7 张原生画面，包含页面回归、逐帧动效和系统关闭动画检查。
 - [6.22 图标效果与验收报告](reports/lucide-6.22.html)：内嵌本轮截图和原生图标总览。
 - [6.21 下载恢复报告](reports/download-recovery-6.21.html)：历史专项证据，不充当 6.22 的重测结果。
@@ -25,7 +26,7 @@
 | 首页与收藏 | 7 列站点网格，品牌 Logo 随包内置并统一圆角卡片风格；末尾提供「+ 添加网站」入口；长按进入拖动排序/编辑/删除，点空白处或返回退出。搜索引擎在设置中选择。 |
 | 外部网页 | 桌面/手机版 UA 切换（手机版恢复自适应视口）、双指缩放、设置内 85%–150% 网页字号预设、页内查找、吸顶阅读模式、夜间/无图模式、广告过滤、多窗口标签和视频全屏。触摸按住约 400ms 可触发鼠标悬停并带触觉反馈。 |
 | 下载 | 系统下载目录（Android 10+ MediaStore）、应用私有目录、自选文件夹（SAF）；支持进度、取消、失败重试、打开、分享、删除文件和仅删记录。清空记录不会删除完成文件。 |
-| 文件打开 | 图片/文本可在应用内预览，其他类型交给系统应用；APK 交给系统安装器。旧私有路径或 MediaStore URI 失效时尝试重定位，确实缺失时改为可重试状态；SAF 仍需有效授权。 |
+| 文件打开 | 图片/文本可在应用内预览，其他类型交给系统应用；APK 交给系统安装器。私有路径和 MediaStore URI 均按原始身份校验，失效时改为可重试，不按同名文件重绑；SAF 仍需有效授权。
 | 图标 | 操作图标使用离线 Lucide 原生矢量；站点 Logo 与应用启动图标保留品牌标识。 |
 
 渲染内核由设备的 Android System WebView 提供，本项目不打包浏览器内核。目标车机上的系统权限和安装限制须以真车实测为准。

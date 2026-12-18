@@ -15,6 +15,22 @@
 
 源码、原生验收及证据提交为 `da579bf9417886ae47ab80fa6b39a3905b461eb1`，已推送至 `main`；GitHub `v6.24` 标签指向本轮构建提交。
 
+## 6.26：剩余安全边界修复候选（未发布）
+
+| 项 | 结果 |
+|---|---|
+| 应用 | `com.carweb.tvb`，Manifest / BuildConfig 为 **6.26 / 36** |
+| 候选 APK | `dist/car-browser-6.26.apk`，**780,134 bytes** |
+| 候选 / guest 安装 APK SHA-256 | `ee4672af4d3d356a1227ac088800359bd0033a28c2be09b719c8523d166cb760`；guest `base.apk` SHA、versionName、versionCode 均匹配 |
+| 证据归档 | [6.26 清单](smoke/v626/ux-ee4672af/manifest.json) 与 [摘要](smoke/v626/ux-ee4672af/summary.json)，95 条逐文件 bytes/SHA-256 记录；根目录 `manifest.json` 不计入自身记录 |
+| 页面交互 | 31/31，失败 0；`complete=true`、SHA 匹配 |
+| 动画倍率 1.0 / 系统动画关闭 | 1/1、失败 0 / 1/1、失败 0；三组倍率分别为 1.0/1.0/1.0 与 0.0/0.0/0.0 |
+| 下载/更新后端 | 3/3 steps，下载行为 70 项、更新流程 14 项、降级保护通过；包含重定向 host、单任务大小上限、chunked 响应和 MediaStore URI 不重绑断言 |
+| 设备恢复 | 动画倍率恢复 0.5/0.5/0.5，AppOp 恢复 `default`，辅助 APK 与 guest 输出清理，8099 关闭，vm0 租约释放且 MuMu 主程序保留 |
+| 发布状态 | **待发布**；功能/设备门禁通过，音频不宣称静音：guest music/ring=5、sound effects=0 |
+
+设备为 MuMu 6.8.7.0 / Android 15 API 35；截图前确认真实 `base=2880x1620 160dpi noscale`、`cur=2880x1620 app=2880x1620`、`w2880dp h1620dp 160dpi … land`。真实零跑 B01 Android 12L/API 32 真车仍未验证；R2/GitHub 双通道尚未回读。
+
 ## 6.25：本地候选（未发布）
 
 | 项 | 结果 |

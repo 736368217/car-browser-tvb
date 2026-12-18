@@ -1,0 +1,236 @@
+{
+  "nodes": [
+    {
+      "class": "android.widget.FrameLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        680,
+        412,
+        2200,
+        1207
+      ]
+    },
+    {
+      "class": "android.widget.FrameLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        680,
+        412,
+        2200,
+        1207
+      ]
+    },
+    {
+      "class": "android.widget.FrameLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        680,
+        412,
+        2200,
+        1207
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        680,
+        412,
+        2200,
+        1207
+      ]
+    },
+    {
+      "class": "android.widget.FrameLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        680,
+        412,
+        2200,
+        1207
+      ]
+    },
+    {
+      "class": "android.widget.FrameLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        680,
+        412,
+        2200,
+        1207
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        680,
+        412,
+        2200,
+        1207
+      ]
+    },
+    {
+      "text": "添加常用网站",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        732,
+        464,
+        2148,
+        529
+      ]
+    },
+    {
+      "text": "站点名称（可选）",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        732,
+        529,
+        2148,
+        612
+      ]
+    },
+    {
+      "text": "留空则自动使用域名",
+      "desc": "新站点名称",
+      "class": "android.widget.EditText",
+      "package": "com.carweb.tvb",
+      "clickable": true,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        732,
+        612,
+        2148,
+        750
+      ]
+    },
+    {
+      "text": "网址",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        732,
+        750,
+        2148,
+        833
+      ]
+    },
+    {
+      "text": "例如 example.com 或 https:\/\/...",
+      "desc": "新站点网址",
+      "class": "android.widget.EditText",
+      "package": "com.carweb.tvb",
+      "clickable": true,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        732,
+        833,
+        2148,
+        971
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        732,
+        971,
+        2148,
+        1155
+      ]
+    },
+    {
+      "text": "取消",
+      "desc": "取消",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": true,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        1629,
+        1023,
+        1874,
+        1155
+      ]
+    },
+    {
+      "text": "添加",
+      "desc": "添加",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": true,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        1903,
+        1023,
+        2148,
+        1155
+      ]
+    }
+  ],
+  "nativeViews": [
+    {
+      "text": "1",
+      "textPx": 22,
+      "color": "#FF0C1520",
+      "bounds": [
+        524,
+        32,
+        556,
+        64
+      ]
+    },
+    {
+      "text": "",
+      "textPx": 44,
+      "color": "#FFE8EDF2",
+      "bounds": [
+        675,
+        22,
+        2279,
+        134
+      ]
+    }
+  ],
+  "width": 2880,
+  "height": 1620
+}

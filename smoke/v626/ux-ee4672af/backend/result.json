@@ -1,0 +1,48 @@
+{
+  "failed": 0,
+  "steps": [
+    {
+      "name": "00-backend-downloads",
+      "action": {
+        "name": "backend-downloads",
+        "op": "backend",
+        "settle": 1000
+      },
+      "pass": true
+    },
+    {
+      "name": "01-update-flow",
+      "action": {
+        "name": "update-flow",
+        "op": "update-flow",
+        "settle": 1000
+      },
+      "pass": true
+    },
+    {
+      "name": "02-downgrade-guard",
+      "action": {
+        "name": "downgrade-guard",
+        "op": "downgrade-guard",
+        "settle": 500
+      },
+      "pass": true
+    }
+  ],
+  "plannedSteps": 3,
+  "completedSteps": 3,
+  "aborted": false,
+  "complete": true,
+  "topError": "",
+  "expectedSha": "ee4672af4d3d356a1227ac088800359bd0033a28c2be09b719c8523d166cb760",
+  "guestSha": "ee4672af4d3d356a1227ac088800359bd0033a28c2be09b719c8523d166cb760",
+  "shaMatch": true,
+  "expectedVersion": "6.26",
+  "guestVersion": "6.26",
+  "expectedVersionCode": 36,
+  "guestVersionCode": 36,
+  "pid": 3759,
+  "package": "com.carweb.tvb",
+  "apkPath": "\/data\/app\/~~oJI9QHpwY9fbD5QgKBpk9Q==\/com.carweb.tvb-qfah36BCnqo3rE2AdMHoCA==\/base.apk",
+  "sha256": "ee4672af4d3d356a1227ac088800359bd0033a28c2be09b719c8523d166cb760"
+}
