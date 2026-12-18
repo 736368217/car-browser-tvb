@@ -83,12 +83,12 @@ public final class SiteStore {
 
     /**
      * URL 归一化：去掉首尾空白和 #片段、去掉根路径结尾的斜杠。
-     * 用于"同一个网站不要记两条"。
+     * 用于"同一个网站不要记两条"；不是有效 http(s) URL 时返回空串。
      */
     public static String canonical(String url) {
         if (url == null) return "";
         String s = url.trim();
-        if (s.isEmpty()) return "";
+        if (s.isEmpty() || !isHttpUrl(s)) return "";
         int frag = s.indexOf('#');
         if (frag >= 0) s = s.substring(0, frag).trim();
         int scheme = s.indexOf("://");
@@ -100,10 +100,29 @@ public final class SiteStore {
         return s;
     }
 
+    /** 只接受带有实际主机的 http(s) URL，拒绝 https://、https://?x 这类伪 URL。 */
     public static boolean isHttpUrl(String url) {
         if (url == null) return false;
-        String s = url.trim().toLowerCase();
-        return s.startsWith("http://") || s.startsWith("https://");
+        String s = url.trim();
+        if (s.isEmpty()) return false;
+        try {
+            Uri uri = Uri.parse(s);
+            String scheme = uri.getScheme();
+            if (!("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme))) {
+                return false;
+            }
+            String host = uri.getHost();
+            if (host == null || host.trim().isEmpty()) return false;
+            for (int i = 0; i < host.length(); i++) {
+                char c = host.charAt(i);
+                if (Character.isWhitespace(c) || Character.isSpaceChar(c) || Character.isISOControl(c)) {
+                    return false;
+                }
+            }
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     /** 从 URL 里取主机名，取不到返回 "" */
@@ -129,7 +148,7 @@ public final class SiteStore {
 
     /**
      * 加收藏。
-     * @return false 只有一种情况：收藏满了
+     * @return false if URL 无效或收藏已满
      */
     public boolean addFavorite(String url) {
         String u = canonical(url);
@@ -335,15 +354,21 @@ public final class SiteStore {
         return titles().get(canonical(url));
     }
 
-    /** 编辑一张收藏卡：改名 / 改网址 / 两者都改。位置保持不变。 */
-    public void rename(String oldUrl, String newName, String newUrl) {
+    /**
+     * 编辑一张收藏卡：改名 / 改网址 / 两者都改。位置保持不变。
+     * @return false 表示网址无效、原收藏不存在，或目标网址已被另一收藏占用；此时不改任何数据
+     */
+    public boolean rename(String oldUrl, String newName, String newUrl) {
         String from = canonical(oldUrl);
         String to = canonical(newUrl);
-        if (from.isEmpty() || to.isEmpty()) return;
+        if (from.isEmpty() || to.isEmpty()) return false;
 
         List<String> list = favorites();
         int idx = list.indexOf(from);
-        if (idx >= 0 && !from.equals(to)) {
+        if (idx < 0) return false;
+        if (!from.equals(to) && list.contains(to)) return false;
+
+        if (!from.equals(to)) {
             list.set(idx, to);
             writeList(KEY_FAVORITES, list);
         }
@@ -361,6 +386,7 @@ public final class SiteStore {
         } catch (JSONException ignored) {
         }
         prefs.edit().putString(KEY_TITLES, o.toString()).apply();
+        return true;
     }
     /* ------------------------------------------------------ 搜索引擎 -- */
 
@@ -412,8 +438,8 @@ public final class SiteStore {
         try {
             JSONArray arr = new JSONArray(raw);
             for (int i = 0; i < arr.length(); i++) {
-                String v = arr.optString(i, "");
-                if (v != null && !v.isEmpty()) out.add(v);
+                String v = canonical(arr.optString(i, ""));
+                if (!v.isEmpty() && !out.contains(v)) out.add(v);
             }
         } catch (JSONException ignored) {
             // 存坏了就当空列表，不要让首页挂掉

@@ -15,6 +15,23 @@
 
 源码、原生验收及证据提交为 `da579bf9417886ae47ab80fa6b39a3905b461eb1`，已推送至 `main`；GitHub `v6.24` 标签指向本轮构建提交。
 
+## 6.25：本地候选（未发布）
+
+| 项 | 结果 |
+|---|---|
+| 应用 | `com.carweb.tvb`，Manifest / BuildConfig 为 **6.25 / 35** |
+| 候选 APK | `dist/car-browser-6.25.apk`，**780,134 bytes** |
+| 候选 / guest 安装 APK SHA-256 | `ddfdde8e06b2df4498319d2c5726d6d50de703987a789daa93e74bc175f662a1`；guest `base.apk` SHA、versionName、versionCode 均匹配 |
+| 证据归档 | [6.25 清单](smoke/v625/ux-ddfdde8e/manifest.json) 与 [摘要](smoke/v625/ux-ddfdde8e/summary.json)，98 条逐文件 bytes/SHA-256 记录；根目录 `manifest.json` 不计入自身记录 |
+| 页面交互 | 31/31，失败 0；`complete=true`、SHA 匹配 |
+| 动画倍率 1.0 / 系统动画关闭 | 1/1、失败 0 / 1/1、失败 0；三组倍率分别为 1.0/1.0/1.0 与 0.0/0.0/0.0 |
+| 下载后端 | `download-behavior.json`，57 项通过；`backend/environment-appop-default-result.json` 与 `backend/environment-appop-default-update-flow.json` 是安装权限为 `default` 时的环境失败尝试，不计入最终通过数 |
+| 更新流程 / 降级保护 | `update-flow/update-flow.json` 14 项通过；降级保护通过 |
+| 设备恢复 | 动画倍率恢复 0.5/0.5/0.5，AppOp 恢复 `default`，辅助 APK 与 guest 输出清理，vm0 租约释放且 MuMu 主程序保留 |
+| 发布状态 | **未发布**；`identity.json` / `summary.json` 的 `releaseReady=false` |
+
+设备为 MuMu 6.8.7.0 / Android 15 API 35；截图前确认真实 `base=2880x1620 160dpi noscale`、`cur=2880x1620 app=2880x1620`、`w2880dp h1620dp 160dpi … land`。本轮功能与证据批次通过，但插件明确拒绝主机/来宾静音，guest music/ring 保持 5、sound effects 为 0；因此不把本轮写成“全程静音”，也不执行 R2/GitHub 发布。真实线上更新链路与零跑 B01 Android 12L/API 32 真车仍未验证。
+
 ## 6.24：触屏手感、前端质感与 5 项高频体验升级
 
 | 检查 | 结果 | 可复核来源 |

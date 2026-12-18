@@ -150,6 +150,8 @@ public class BrowserWebView extends WebView {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private int injectAttempt = 0;
+    /** In-flight JS probes must belong to the current document. */
+    private int navigationGeneration = 0;
 
     /* 长按确定键的状态机 */
     private boolean okDown = false;
@@ -157,6 +159,8 @@ public class BrowserWebView extends WebView {
 
     /** 上一次按返回键的时间（用来判断"连按两下"） */
     private long lastBackAt = 0L;
+    /** A held BACK key must not close more than one tab. */
+    private boolean backLongHandled = false;
 
     /* 触屏长按 → 鼠标悬停 */
     private float touchDownX = 0f;
@@ -274,8 +278,10 @@ public class BrowserWebView extends WebView {
     private final Runnable injectProbe = new Runnable() {
         @Override
         public void run() {
-            if (bridgeReady) return;
+            if (destroyed || bridgeReady) return;
+            final int generation = navigationGeneration;
             evaluateJavascript(PROBE_JS, value -> {
+                if (destroyed || generation != navigationGeneration) return;
                 if ("true".equals(value)) {
                     markBridgeReady();
                     return;
@@ -440,6 +446,14 @@ public class BrowserWebView extends WebView {
      */
     public boolean handleRemoteKey(KeyEvent event) {
         String action = RemoteKey.actionForEvent(event);
+        boolean back = RemoteKey.BACK.equals(action);
+        if (back && event.getAction() == KeyEvent.ACTION_DOWN) {
+            if (event.getRepeatCount() == 0) {
+                backLongHandled = false;
+            } else if (backLongHandled) {
+                return true;
+            }
+        }
         KeyPolicy.Decision decision = KeyPolicy.decideFor(
                 action, event.getAction(), event.getRepeatCount(), bridgeReady);
 
@@ -447,8 +461,12 @@ public class BrowserWebView extends WebView {
         // 遥控器的返回键不一定发得出"长按"（很多红外遥控只发一次按键，没有重复事件），
         // 所以"连按两下返回"也算长按：直接关标签页。
         boolean doublePress = false;
-        if (RemoteKey.BACK.equals(action) && event.getAction() == KeyEvent.ACTION_DOWN) {
+        if (back && event.getAction() == KeyEvent.ACTION_DOWN) {
             doublePress = noteBackDown();
+            if (doublePress && event.getRepeatCount() == 0) backLongHandled = true;
+        }
+        if (back && event.getAction() == KeyEvent.ACTION_UP) {
+            backLongHandled = false;
         }
 
         switch (decision) {
@@ -457,7 +475,10 @@ public class BrowserWebView extends WebView {
                 // 交回 WebView：脚本没挂上时至少还能原生滚动/走焦点
                 return false;
             case EXIT_APP:
-                if (listener != null) listener.onExitRequest(true);
+                if (!backLongHandled) {
+                    backLongHandled = true;
+                    if (listener != null) listener.onExitRequest(true);
+                }
                 return true;
             case HANDLE_BACK:
                 return handleBack(doublePress);
@@ -488,6 +509,7 @@ public class BrowserWebView extends WebView {
      */
     public void resetBackPress() {
         lastBackAt = 0L;
+        backLongHandled = false;
     }
 
     /** 测试用：上一次按返回键的时刻（0 表示还没按过） */
@@ -1033,7 +1055,7 @@ public class BrowserWebView extends WebView {
 
     /** 页面脚本确认挂载好了 */
     void markBridgeReady() {
-        if (bridgeReady) return;
+        if (destroyed || bridgeReady) return;
         bridgeReady = true;
         if (listener != null) listener.onBridgeReady(this);
     }
@@ -1049,6 +1071,7 @@ public class BrowserWebView extends WebView {
     @Override
     public void destroy() {
         destroyed = true;
+        navigationGeneration++;
         touchSeq++;
         handler.removeCallbacks(injectProbe);
         handler.removeCallbacks(okLongTask);
@@ -1088,6 +1111,7 @@ public class BrowserWebView extends WebView {
 
         @Override
         public void onPageStarted(WebView view, String url, Bitmap favicon) {
+            navigationGeneration++;
             currentUrl = url == null ? "" : url;
             bridgeReady = false;
             clearSelection();

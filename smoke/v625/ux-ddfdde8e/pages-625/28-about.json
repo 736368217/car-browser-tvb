@@ -1,0 +1,571 @@
+{
+  "nodes": [
+    {
+      "class": "android.widget.FrameLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        0,
+        0,
+        2880,
+        1620
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        0,
+        0,
+        2880,
+        1620
+      ]
+    },
+    {
+      "class": "android.widget.FrameLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        0,
+        0,
+        2880,
+        1620
+      ]
+    },
+    {
+      "class": "android.widget.FrameLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        0,
+        0,
+        2880,
+        1620
+      ]
+    },
+    {
+      "class": "android.widget.FrameLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        0,
+        0,
+        2880,
+        1620
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        0,
+        0,
+        2880,
+        1620
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        0,
+        0,
+        2880,
+        156
+      ]
+    },
+    {
+      "desc": "返回",
+      "class": "android.widget.ImageView",
+      "package": "com.carweb.tvb",
+      "clickable": true,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        0,
+        352,
+        156
+      ]
+    },
+    {
+      "text": "关于",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        352,
+        0,
+        2664,
+        156
+      ]
+    },
+    {
+      "class": "android.widget.ScrollView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        0,
+        156,
+        2880,
+        1620
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        0,
+        156,
+        2880,
+        1620
+      ]
+    },
+    {
+      "text": "车览浏览器",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        185,
+        2664,
+        307
+      ]
+    },
+    {
+      "text": "版本 6.25（35）",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        307,
+        2664,
+        406
+      ]
+    },
+    {
+      "text": "更新",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        406,
+        2664,
+        489
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        489,
+        2664,
+        849
+      ]
+    },
+    {
+      "text": "R2 发布通道 · 自动更新",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        251,
+        518,
+        2629,
+        571
+      ]
+    },
+    {
+      "text": "未检查",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        251,
+        571,
+        2629,
+        631
+      ]
+    },
+    {
+      "text": "检查 R2 发布通道的最新版本；下载后先校验 sha256，再交给系统安装器。",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        251,
+        631,
+        2629,
+        710
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        251,
+        710,
+        2629,
+        814
+      ]
+    },
+    {
+      "text": "检查更新",
+      "desc": "检查更新",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": true,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        251,
+        710,
+        510,
+        814
+      ]
+    },
+    {
+      "text": "重新下载安装",
+      "desc": "重新下载安装",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": true,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        533,
+        710,
+        829,
+        814
+      ]
+    },
+    {
+      "text": "手动下载",
+      "desc": "手动下载",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": true,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        852,
+        710,
+        1111,
+        814
+      ]
+    },
+    {
+      "text": "复制链接",
+      "desc": "复制链接",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": true,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        1134,
+        710,
+        1393,
+        814
+      ]
+    },
+    {
+      "text": "运行环境",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        849,
+        2664,
+        932
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        932,
+        2664,
+        1078
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        932,
+        2664,
+        1077
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        239,
+        952,
+        2652,
+        1057
+      ]
+    },
+    {
+      "text": "Android System WebView",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        239,
+        952,
+        2652,
+        1004
+      ]
+    },
+    {
+      "text": "110.0.5481.154.1",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        239,
+        1004,
+        2652,
+        1057
+      ]
+    },
+    {
+      "class": "android.view.View",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        1077,
+        2664,
+        1078
+      ]
+    }
+  ],
+  "nativeViews": [
+    {
+      "text": "关于",
+      "textPx": 44,
+      "color": "#FFE8EDF2",
+      "bounds": [
+        352,
+        0,
+        2664,
+        156
+      ]
+    },
+    {
+      "text": "车览浏览器",
+      "textPx": 56,
+      "color": "#FFF2F4F8",
+      "bounds": [
+        216,
+        185,
+        2664,
+        307
+      ]
+    },
+    {
+      "text": "版本 6.25（35）",
+      "textPx": 30,
+      "color": "#FFAAB7C5",
+      "bounds": [
+        216,
+        307,
+        2664,
+        406
+      ]
+    },
+    {
+      "text": "更新",
+      "textPx": 28,
+      "color": "#FF8A98A8",
+      "bounds": [
+        216,
+        406,
+        2664,
+        489
+      ]
+    },
+    {
+      "text": "R2 发布通道 · 自动更新",
+      "textPx": 36,
+      "color": "#FFE5EBF0",
+      "bounds": [
+        251,
+        518,
+        2629,
+        571
+      ]
+    },
+    {
+      "text": "未检查",
+      "textPx": 32,
+      "color": "#FFD8E0E8",
+      "bounds": [
+        251,
+        571,
+        2629,
+        631
+      ]
+    },
+    {
+      "text": "检查 R2 发布通道的最新版本；下载后先校验 sha256，再交给系统安装器。",
+      "textPx": 30,
+      "color": "#FF9AA8B7",
+      "bounds": [
+        251,
+        631,
+        2629,
+        710
+      ]
+    },
+    {
+      "text": "检查更新",
+      "textPx": 34,
+      "color": "#FF9CCBFF",
+      "bounds": [
+        251,
+        710,
+        510,
+        814
+      ]
+    },
+    {
+      "text": "重新下载安装",
+      "textPx": 34,
+      "color": "#FF9CCBFF",
+      "bounds": [
+        533,
+        710,
+        829,
+        814
+      ]
+    },
+    {
+      "text": "手动下载",
+      "textPx": 34,
+      "color": "#FF9CCBFF",
+      "bounds": [
+        852,
+        710,
+        1111,
+        814
+      ]
+    },
+    {
+      "text": "复制链接",
+      "textPx": 34,
+      "color": "#FF9CCBFF",
+      "bounds": [
+        1134,
+        710,
+        1393,
+        814
+      ]
+    },
+    {
+      "text": "运行环境",
+      "textPx": 28,
+      "color": "#FF8A98A8",
+      "bounds": [
+        216,
+        849,
+        2664,
+        932
+      ]
+    },
+    {
+      "text": "Android System WebView",
+      "textPx": 38,
+      "color": "#FFE6E9F0",
+      "bounds": [
+        239,
+        952,
+        2652,
+        1004
+      ]
+    },
+    {
+      "text": "110.0.5481.154.1",
+      "textPx": 30,
+      "color": "#FF98A5B3",
+      "bounds": [
+        239,
+        1004,
+        2652,
+        1057
+      ]
+    }
+  ],
+  "width": 2880,
+  "height": 1620
+}

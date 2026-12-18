@@ -1,0 +1,88 @@
+{
+  "digestDownload": {
+    "status": 8,
+    "expectedFile": "\/storage\/emulated\/0\/Android\/data\/com.carweb.tvb\/files\/Download\/audit-update-digest-1797588139830.apk",
+    "fileExists": true,
+    "reason": 0,
+    "uri": "file:\/\/\/storage\/emulated\/0\/Android\/data\/com.carweb.tvb\/files\/Download\/audit-update-digest-1797588139830.apk",
+    "bytes": 780134
+  },
+  "sizeDownload": {
+    "status": 8,
+    "expectedFile": "\/storage\/emulated\/0\/Android\/data\/com.carweb.tvb\/files\/Download\/audit-update-size-1797588140517.apk",
+    "fileExists": true,
+    "reason": 0,
+    "uri": "file:\/\/\/storage\/emulated\/0\/Android\/data\/com.carweb.tvb\/files\/Download\/audit-update-size-1797588140517.apk",
+    "bytes": 780134
+  },
+  "validDownload": {
+    "status": 8,
+    "expectedFile": "\/storage\/emulated\/0\/Android\/data\/com.carweb.tvb\/files\/Download\/audit-update-valid-1797588140707.apk",
+    "fileExists": true,
+    "reason": 0,
+    "uri": "file:\/\/\/storage\/emulated\/0\/Android\/data\/com.carweb.tvb\/files\/Download\/audit-update-valid-1797588140707.apk",
+    "bytes": 780134
+  },
+  "installerPackage": "com.mumu.store",
+  "resolvedApkHandler": "com.android.packageinstaller",
+  "pass": true,
+  "apkSha256": "ddfdde8e06b2df4498319d2c5726d6d50de703987a789daa93e74bc175f662a1",
+  "checks": [
+    {
+      "name": "installer permission available",
+      "pass": true
+    },
+    {
+      "name": "digest real download completed",
+      "pass": true
+    },
+    {
+      "name": "digest downloaded APK byte identity",
+      "pass": true
+    },
+    {
+      "name": "digest rejected by product",
+      "pass": true
+    },
+    {
+      "name": "digest pending state cleared",
+      "pass": true
+    },
+    {
+      "name": "digest rejected file removed",
+      "pass": true
+    },
+    {
+      "name": "size real download completed",
+      "pass": true
+    },
+    {
+      "name": "size downloaded APK byte identity",
+      "pass": true
+    },
+    {
+      "name": "size rejected by product",
+      "pass": true
+    },
+    {
+      "name": "size pending state cleared",
+      "pass": true
+    },
+    {
+      "name": "size rejected file removed",
+      "pass": true
+    },
+    {
+      "name": "valid real download completed",
+      "pass": true
+    },
+    {
+      "name": "valid downloaded APK byte identity",
+      "pass": true
+    },
+    {
+      "name": "valid APK handed to system installer",
+      "pass": true
+    }
+  ]
+}

@@ -4,10 +4,12 @@
 
 ## 当前状态
 
-截至 **2026-12-07（UTC）**，R2 主通道与 GitHub Release 均提供 **6.24（versionCode 34）**，全面优化车机触屏操作手感与前端视觉（首页圆角图标与零跳动拖拽排序、地址栏联想与快捷后缀条、网页双指缩放与长按悬停修复、半透明底部菜单与开关高亮、设置页无闪烁开关、阅读模式吸顶栏），并新增网页字号预设（85%–150%）、左右边缘滑动前进后退与顶部下拉刷新手势、多标签极简顶栏切换条及首页「+ 添加网站」入口。完整 SHA、大小与验收范围见 [VERIFY.md](VERIFY.md)。
+截至 **2026-12-07（UTC）**，R2 主通道与 GitHub Release 线上仍提供 **6.24（versionCode 34）**。本地已完成 **6.25（versionCode 35）** 候选的代码、生产构建和 MuMu vm0 验收：`com.carweb.tvb`，780,134 B，SHA-256 `ddfdde8e06b2df4498319d2c5726d6d50de703987a789daa93e74bc175f662a1`；页面 31/31、动效 1/1 + 1/1、下载后端/更新流程/降级保护均通过。线上版本与候选身份、边界见 [VERIFY.md](VERIFY.md)。
 
-零跑 B01 Android 12L/API 32 真车验收待补，已完成的交互、图标与动效验收在 MuMu Android 15/API 35（2880×1620 / 160dpi）上执行。
+6.25 尚未发布：MuMu 插件拒绝本轮主机/来宾静音策略，`releaseReady=false`，所以没有执行 R2/GitHub 上传或线上更新回读；零跑 B01 Android 12L/API 32 真车也仍待验收。
 
+6.25 本地候选验收报告：[acceptance-6.25.html](reports/acceptance-6.25.html)，绑定 780,134 B / `ddfdde8e…f662a1`，包含页面、动效、下载和更新结果及未发布边界。
+6.25 证据摘要：[summary.json](smoke/v625/ux-ddfdde8e/summary.json) · [manifest.json](smoke/v625/ux-ddfdde8e/manifest.json)，98 条逐文件 bytes/SHA-256 记录；两份 AppOp 未授权的环境尝试已单独命名，不计入最终通过数。
 - [6.23 动效优化与验收报告](reports/motion-6.23.html)：内嵌 7 张原生画面，包含页面回归、逐帧动效和系统关闭动画检查。
 - [6.22 图标效果与验收报告](reports/lucide-6.22.html)：内嵌本轮截图和原生图标总览。
 - [6.21 下载恢复报告](reports/download-recovery-6.21.html)：历史专项证据，不充当 6.22 的重测结果。
@@ -73,7 +75,7 @@ python -B .\tools\import_lucide.py
    其他环境由调用者指定等价的临时输出目录。当前审计构建器固定使用 `keystore/carweb.jks`，不读取生产构建的 `CARWEB_KEYSTORE*` 覆盖项；自定义签名场景要先核对两包签名，不得为安装审计包卸载主应用。
 3. MuMu 操作遵守上级规则：全局实例池独占租约、每次操作前 `check`、全程静音、设备操作走 MuMu 插件。先验证实例级 2880×1620 @160dpi 和实际显示几何，禁止用 `wm size` 伪造车机档。备份偏好，结束恢复并释放自己的租约。
 4. [6.22 图标计划](tests/native/tour-icons-622.json) 是当前图标/页面专项。其他 `tour-*.json` 中有固定旧版本预期，尤其 `tour-final.json`、`tour-core-620.json`、`tour-update-live.json`，选用前须核对，不能直接当作当前版全量通过。
-5. 网页/下载 fixture 使用 [fixture_server.py](tests/native/fixture_server.py) 的 8099 端口，来宾访问 `http://10.0.2.2:8099`。更新下载测试须把 `CARWEB_AUDIT_APK` 指向本轮 APK，脚本默认仍是历史 6.20 文件。fixture 必须由可靠后台任务托管，结束后停止并核对端口；不要把服务退出导致的拒绝连接当成产品缺陷。
+5. 网页/下载 fixture 使用 [fixture_server.py](tests/native/fixture_server.py) 的 8099 端口，来宾访问 `http://10.0.2.2:8099`。更新下载测试**必须**设置 `CARWEB_AUDIT_APK` 指向本轮已验收 APK；未设置时 fixture 对 `/update.apk` 返回 500，拒绝默默回退历史 6.20。fixture 必须由可靠后台任务托管，结束后停止并核对端口；不要把服务退出导致的拒绝连接当成产品缺陷。
 6. 每批核对 guest 安装 `base.apk` SHA、`result.json`、业务检查、原生节点/截图与 crash buffer。`instrument_rc=0`、安装成功或 PID 存活均不能单独算通过。原始证据按版本与 SHA 归档，不能改历史 SHA 充当新结果。
 
 `smoke/` 默认被忽略，仅显式归档需共享的本轮证据及摘要；不要批量解除忽略，也不要提交 APK、私钥、偏好备份或原始凭据。
@@ -91,10 +93,14 @@ python -B .\tools\import_lucide.py
 $version = [string]$manifest.manifest.versionName
 $versionCode = [int]$manifest.manifest.versionCode
 $apk = Join-Path '.\dist' "car-browser-$version.apk"
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\publish_r2.ps1 `
-    -Project car-browser -Version $version -VersionCode $versionCode -Apk $apk `
-    -Notes '填写本次用户可见更新说明'
+    $notes = '在这里填写本次真实的用户可见更新说明'
+    powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\publish_r2.ps1 `
+        -Project car-browser -Version $version -VersionCode $versionCode -Apk $apk `
+        -Notes $notes -DryRun
+    # DryRun 通过后，去掉 -DryRun 执行实际发布。
 ```
+
+`publish_r2.ps1` 发布前会从 Manifest 和 APK 的 aapt2 badging 核对包名、版本、versionCode、文件名和 Notes；`-DryRun` 不读取上传令牌。实际上传后，它会逐字段回读 `latest.json` / `history/<版本>.json`，再完整下载 APK 重算大小和 SHA-256，不能只看 HTTP 200 或 HEAD。
 
 R2 脚本经 Worker 上传 APK、`latest.json` 和 `history/<版本>.json`，可用 `-TokenFile` 指定本机令牌文件，默认占用守卫为 5 GiB。GitHub 兜底由 `gh release` 单独维护。先查目标版本的 Release 和资产，补齐缺失资产时使用与 R2 相同的 APK 和用户可见说明，标签指向已推送的构建提交。已有资产与验收 SHA 一致时直接回读核对。
 

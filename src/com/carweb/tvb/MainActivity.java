@@ -12,6 +12,7 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.Color;
@@ -122,6 +123,7 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
     private static final String KEY_PENDING_SHA = "pending_download_sha";
     private static final String KEY_PENDING_SIZE = "pending_download_size";
     private static final String KEY_PENDING_VERSION = "pending_download_version";
+    private static final String KEY_PENDING_VERSION_CODE = "pending_download_version_code";
     private static final int[] TEXT_ZOOM_PRESETS = {85, 100, 115, 130, 150};
     private SharedPreferences uiPrefs;
     private int webTextZoom = 100;
@@ -157,6 +159,7 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         pendingSha = uiPrefs.getString(KEY_PENDING_SHA, "");
         pendingSize = uiPrefs.getLong(KEY_PENDING_SIZE, 0L);
         pendingVersion = uiPrefs.getString(KEY_PENDING_VERSION, "");
+        pendingVersionCode = uiPrefs.getInt(KEY_PENDING_VERSION_CODE, 0);
     }
 
     private void saveUiState() {
@@ -171,6 +174,7 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
                 .putString(KEY_PENDING_SHA, pendingSha == null ? "" : pendingSha)
                 .putLong(KEY_PENDING_SIZE, pendingSize)
                 .putString(KEY_PENDING_VERSION, pendingVersion == null ? "" : pendingVersion)
+                .putInt(KEY_PENDING_VERSION_CODE, pendingVersionCode)
                 .apply();
     }
 
@@ -588,6 +592,17 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         btnReload.setImageDrawable(loading ? gStop : gReload);
         btnReload.setContentDescription(loading ? "停止加载" : "刷新");
         if (Build.VERSION.SDK_INT >= 26) btnReload.setTooltipText(loading ? "停止加载" : "刷新");
+    }
+
+    /** Drop progress/status belonging to a tab that is no longer active. */
+    private void clearTransientLoading() {
+        setReloadLoadingState(false);
+        hideStatus();
+        if (loadBar != null) {
+            loadBar.animate().cancel();
+            loadBar.setScaleX(0f);
+            loadBar.setAlpha(0f);
+        }
     }
 
     private boolean isTabStripShown() {
@@ -1641,7 +1656,7 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         target.onResume();
         if (!pageVisible()) target.requestFocus();
         target.resetBackPress();
-        setReloadLoadingState(false);
+        clearTransientLoading();
         if (target.isHomePage()) pushHomeData();
         updateToolbarState();
     }
@@ -1699,6 +1714,9 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
     private String pendingSha = "";
     private long pendingSize = 0L;
     private String pendingVersion = "";
+    private int pendingVersionCode = 0;
+    private long updateRequestGeneration = 0L;
+    private boolean activityDestroyed = false;
     private BroadcastReceiver downloadReceiver;
 
     private TextView updateActionButton(String text, View.OnClickListener click) {
@@ -1768,6 +1786,7 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
     /** 工作线程请求 API，结果回主线程；不阻塞 UI。 */
     private void checkForUpdate(final boolean manual) {
         if (updateChecking) return;
+        final long requestGeneration = ++updateRequestGeneration;
         updateChecking = true;
         updateErrorText = "";
         updateStatusText = "正在检查更新…";
@@ -1787,6 +1806,7 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
                 final String err = error;
                 uiHandler.post(new Runnable() {
                     @Override public void run() {
+                        if (activityDestroyed || requestGeneration != updateRequestGeneration) return;
                         updateChecking = false;
                         if (result != null) {
                             updateResult = result;
@@ -1860,6 +1880,14 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
             showStatus("已有一次下载在进行", 1800);
             return;
         }
+        if (updateResult.versionCode <= 0
+                || updateResult.sha256 == null || !updateResult.sha256.matches("[0-9a-fA-F]{64}")) {
+            updateStatusText = "无法自动安装：缺少完整身份";
+            updateErrorText = "当前来源没有可验证的 SHA-256 或 versionCode，请打开官方手动下载页。";
+            refreshUpdateCard();
+            showStatus("当前来源缺少完整身份，请手动下载", 3200);
+            return;
+        }
         DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
         if (dm == null) {
             showStatus("系统下载服务不可用", 2200);
@@ -1886,7 +1914,7 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
             pendingDownloadId = dm.enqueue(req);
             pendingSha = updateResult.sha256 == null ? "" : updateResult.sha256;
             pendingSize = updateResult.size;
-            pendingVersion = updateResult.versionName;
+            pendingVersionCode = updateResult.versionCode;
             saveUiState();
             updateStatusText = "正在下载 " + updateResult.versionName + "…";
             updateErrorText = "";
@@ -1905,10 +1933,12 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         if (dm == null) return;
         int status = DownloadManager.STATUS_FAILED;
         long bytes = 0L;
+        boolean queryValid = false;
         Cursor c = null;
         try {
             c = dm.query(new DownloadManager.Query().setFilterById(id));
             if (c != null && c.moveToFirst()) {
+                queryValid = true;
                 status = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
                 bytes = c.getLong(c.getColumnIndexOrThrow(
                         DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
@@ -1916,6 +1946,13 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         } catch (Throwable ignored) {
         } finally {
             if (c != null) c.close();
+        }
+        if (!queryValid) {
+            updateStatusText = "正在确认下载状态";
+            updateErrorText = "系统下载记录暂时不可读，稍后可重试确认。";
+            refreshUpdateCard();
+            showStatus("暂时无法读取下载状态，请稍后重试", 3000);
+            return;
         }
         // 还在下就别当失败：重进应用时的续查会走到这里
         if (status == DownloadManager.STATUS_RUNNING
@@ -1943,6 +1980,15 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
             updateErrorText = "下载字节数或 sha256 与发布清单不一致，已丢弃这次下载";
             refreshUpdateCard();
             showStatus("更新包校验失败，已丢弃", 3000);
+            return;
+        }
+        if (!verifyDownloadedPackage(dm, id)) {
+            try { dm.remove(id); } catch (Throwable ignored) { }
+            clearPendingDownload();
+            updateStatusText = "包身份不匹配";
+            updateErrorText = "下载包不是车览浏览器的同版本安装包，已丢弃。";
+            refreshUpdateCard();
+            showStatus("更新包身份不匹配，已丢弃", 3200);
             return;
         }
         installDownloadedApk(dm, id, actual);
@@ -2029,11 +2075,59 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         }
     }
 
+    private boolean verifyDownloadedPackage(DownloadManager dm, long id) {
+        Cursor c = null;
+        String path = "";
+        try {
+            c = dm.query(new DownloadManager.Query().setFilterById(id));
+            if (c != null && c.moveToFirst()) {
+                int fileColumn = c.getColumnIndex(DownloadManager.COLUMN_LOCAL_FILENAME);
+                if (fileColumn >= 0 && !c.isNull(fileColumn)) path = c.getString(fileColumn);
+                if (path == null || path.isEmpty()) {
+                    int uriColumn = c.getColumnIndex(DownloadManager.COLUMN_LOCAL_URI);
+                    if (uriColumn >= 0 && !c.isNull(uriColumn)) {
+                        Uri local = Uri.parse(c.getString(uriColumn));
+                        if ("file".equalsIgnoreCase(local.getScheme())) path = local.getPath();
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "读取更新包路径失败", t);
+        } finally {
+            if (c != null) c.close();
+        }
+        File temp = null;
+        try {
+            if (path == null || path.isEmpty()) {
+                Uri downloaded = dm.getUriForDownloadedFile(id);
+                if (downloaded == null) return false;
+                temp = new File(getCacheDir(), "update-identity-" + id + ".apk");
+                try (InputStream in = getContentResolver().openInputStream(downloaded);
+                     java.io.FileOutputStream out = new java.io.FileOutputStream(temp)) {
+                    if (in == null) return false;
+                    byte[] buffer = new byte[32768]; int n;
+                    while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
+                }
+                path = temp.getAbsolutePath();
+            }
+            PackageInfo info = getPackageManager().getPackageArchiveInfo(path, PackageManager.GET_META_DATA);
+            if (info == null || !UpdateChecker.APPLICATION_ID.equals(info.packageName)) return false;
+            if (pendingVersion == null || !pendingVersion.equals(info.versionName)) return false;
+            return pendingVersionCode > 0 && info.versionCode == pendingVersionCode;
+        } catch (Throwable t) {
+            Log.w(TAG, "解析更新包身份失败", t);
+            return false;
+        } finally {
+            if (temp != null) temp.delete();
+        }
+    }
+
     private void clearPendingDownload() {
         pendingDownloadId = -1L;
         pendingSha = "";
         pendingSize = 0L;
         pendingVersion = "";
+        pendingVersionCode = 0;
         saveUiState();
     }
 
@@ -4520,8 +4614,10 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         BrowserWebView cur = activeTab();
         if (cur == null || cur == homeView) return false;
         destroyTab(cur);
+        clearTransientLoading();
         BrowserWebView next = activeTab();
         if (next != null && next.isHomePage()) pushHomeData();
+        updateToolbarState();
         return true;
     }
 
@@ -4678,7 +4774,8 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
             String value = urlIn.getText().toString().trim();
             if (!value.contains("://")) value = "https://" + value;
             if (!SiteStore.isHttpUrl(value)) { urlIn.setError("请输入有效网址"); urlIn.requestFocus(); return; }
-            store.rename(url, nameIn.getText().toString().trim(), value); pushHomeData(); dialog.dismiss(); showStatus("站点已保存", 1600);
+            if (!store.rename(url, nameIn.getText().toString().trim(), value)) { showStatus("网址已存在或无效，未保存", 2200); return; }
+            pushHomeData(); dialog.dismiss(); showStatus("站点已保存", 1600);
         });
         GradientDrawable saveBg = new GradientDrawable();
         saveBg.setColor(0xFF224262);
@@ -4726,6 +4823,9 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
 
     @Override
     protected void onDestroy() {
+        activityDestroyed = true;
+        updateRequestGeneration++;
+        if (fullscreenView != null) onFullscreenExit(fullscreenOwner);
         unregisterUpdateReceiver();
         uiHandler.removeCallbacksAndMessages(null);
         try {
@@ -4983,9 +5083,11 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         fullscreenOwner = web;
         fullscreenView = view;
         fullscreenCallback = callback;
+        if (!toolbarHidden) setFullscreen(true);
         host.setVisibility(View.GONE);
         root.addView(view, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        toolbarHandle.bringToFront();
         applyImmersive();
     }
 
@@ -4998,6 +5100,7 @@ public class MainActivity extends Activity implements BrowserWebView.Listener {
         fullscreenView = null;
         fullscreenOwner = null;
         host.setVisibility(View.VISIBLE);
+        if (toolbarHidden) setFullscreen(false);
         if (fullscreenCallback != null) {
             fullscreenCallback.onCustomViewHidden();
             fullscreenCallback = null;

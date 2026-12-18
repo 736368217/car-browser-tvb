@@ -17,12 +17,13 @@ public final class UpdateAudit {
         row.put("detail", detail == null ? "" : detail); checks.put(row); if (!pass) failed++;
     }
     private static String manifest(String apk, long size, String sha) {
-        return "{\"version\":\"6.20\",\"apk\":\"" + apk + "\",\"size\":" + size
+        return "{\"version\":\"6.20\",\"versionCode\":31,\"apk\":\"" + apk + "\",\"size\":" + size
                 + ",\"sha256\":\"" + sha + "\",\"notes\":\"audit\"}";
     }
     private static JSONObject parse(Method method, String json) throws Exception {
         Object result=method.invoke(null,json);Class<?> type=result.getClass();JSONObject out=new JSONObject();
         for(String field:new String[]{"tag","versionName","apkName","apkUrl","sha256","notes"})out.put(field,type.getField(field).get(result));
+        out.put("versionCode",type.getField("versionCode").getInt(result));
         out.put("size",type.getField("size").getLong(result));return out;
     }
 
@@ -35,6 +36,7 @@ public final class UpdateAudit {
         JSONObject valid = parse(parse, manifest("car-browser/car-browser-6.20.apk", 12345, sha));
         String expectedUrl="https://dl.736.de5.net/car-browser/car-browser-6.20.apk";
         check("manifest valid accepted", valid.optLong("size") == 12345
+                && valid.optInt("versionCode") == 31
                 && sha.equals(valid.optString("sha256"))
                 && "car-browser-6.20.apk".equals(valid.optString("apkName"))
                 && expectedUrl.equals(valid.optString("apkUrl")), valid.toString());
@@ -56,10 +58,18 @@ public final class UpdateAudit {
         check("artifact exact sha and size accepted",(Boolean)verify.invoke(null,12345L,sha,12345L,sha),"exact match");
         check("artifact wrong digest rejected",!(Boolean)verify.invoke(null,12345L,sha,12345L,sha.substring(0,63)+"0"),"wrong sha");
         check("artifact wrong byte count rejected",!(Boolean)verify.invoke(null,12345L,sha,12344L,sha),"wrong size");
-        check("GitHub fallback size-only accepted",(Boolean)verify.invoke(null,12345L,"",12345L,sha),"exact size without API digest");
+        check("GitHub fallback size-only rejected",!(Boolean)verify.invoke(null,12345L,"",12345L,sha),"digest required for automatic install");
+        check("artifact missing expected evidence rejected",
+                !(Boolean)verify.invoke(null,0L,"",12345L,sha),"no expected size or sha");
         Method compare=updater.getMethod("compareVersions",String.class,String.class);
         check("version numeric ordering",(Integer)compare.invoke(null,"6.20","6.19")>0
                 &&(Integer)compare.invoke(null,"6.20","6.20.0")==0,"6.20 > 6.19");
+        Class<?> store=Class.forName("com.carweb.tvb.SiteStore",true,loader);
+        Method isHttp=store.getMethod("isHttpUrl",String.class);
+        Method canonical=store.getMethod("canonical",String.class);
+        check("site URL rejects missing host",!(Boolean)isHttp.invoke(null,"https://?x=1"),"missing host");
+        check("site URL accepts https host",(Boolean)isHttp.invoke(null,"https://example.com/path"),"valid https");
+        check("site canonical rejects non-http",((String)canonical.invoke(null,"ftp://example.com")).isEmpty(),"ftp rejected");
 
         Class<?> dc=Class.forName("com.carweb.tvb.DownloadCenter",true,loader);
         Method safe=dc.getDeclaredMethod("safeName",String.class);safe.setAccessible(true);

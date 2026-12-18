@@ -6,6 +6,7 @@ import android.app.Instrumentation;
 import android.graphics.Bitmap;
 import android.graphics.Rect;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.view.Choreographer;
 import android.view.InputDevice;
 import android.view.KeyEvent;
@@ -41,7 +42,13 @@ final class MotionAudit {
 
     static JSONObject run(Instrumentation audit, Activity activity, File out, String profile) throws Exception {
         MotionAudit test = new MotionAudit(audit, activity, out, profile);
+        double windowBefore = scale(activity, Settings.Global.WINDOW_ANIMATION_SCALE);
+        double transitionBefore = scale(activity, Settings.Global.TRANSITION_ANIMATION_SCALE);
+        double animatorBefore = scale(activity, Settings.Global.ANIMATOR_DURATION_SCALE);
         JSONObject result = new JSONObject().put("profile", profile).put("frameWindowMs", WINDOW_MS)
+                .put("windowAnimationScaleBefore", windowBefore)
+                .put("transitionAnimationScaleBefore", transitionBefore)
+                .put("animatorDurationScaleBefore", animatorBefore)
                 .put("checks", test.checks).put("traces", test.traces);
         try {
             test.scenarios(result);
@@ -74,6 +81,16 @@ final class MotionAudit {
     }
 
     private void scenarios(JSONObject report) throws Exception {
+        double window = scale(activity, Settings.Global.WINDOW_ANIMATION_SCALE);
+        double transition = scale(activity, Settings.Global.TRANSITION_ANIMATION_SCALE);
+        double animator = scale(activity, Settings.Global.ANIMATOR_DURATION_SCALE);
+        boolean scalesMatch = baseline || (enabled
+                ? near(window, 1.0) && near(transition, 1.0) && near(animator, 1.0)
+                : near(window, 0.0) && near(transition, 0.0) && near(animator, 0.0));
+        check("system-animation-scales-match-profile", scalesMatch);
+        report.put("windowAnimationScale", window)
+                .put("transitionAnimationScale", transition)
+                .put("animatorDurationScale", animator);
         check("animator-scale-matches-profile", main(ValueAnimator::areAnimatorsEnabled) == enabled);
         JSONArray open = trace("sheet-open", () -> tap("菜单"), true);
         double rise = maxAbs(open, "panelY");
@@ -242,6 +259,18 @@ final class MotionAudit {
     private void check(String name, boolean pass) throws Exception {
         checks.put(new JSONObject().put("name", name).put("pass", pass));
         if (!pass) failed++;
+    }
+
+    private static boolean near(double value, double expected) {
+        return Math.abs(value - expected) <= 0.01;
+    }
+
+    private static double scale(Activity activity, String key) {
+        try {
+            return Settings.Global.getFloat(activity.getContentResolver(), key, -1f);
+        } catch (Throwable ignored) {
+            return -1.0;
+        }
     }
 
     private static double maxAbs(JSONArray a, String field) throws Exception {

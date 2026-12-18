@@ -1,0 +1,40 @@
+{
+  "failed": 1,
+  "steps": [
+    {
+      "name": "00-backend-downloads",
+      "action": {
+        "name": "backend-downloads",
+        "op": "backend",
+        "settle": 1000
+      },
+      "pass": true
+    },
+    {
+      "name": "01-update-flow",
+      "action": {
+        "name": "update-flow",
+        "op": "update-flow",
+        "settle": 1000
+      },
+      "pass": false,
+      "error": "java.lang.AssertionError: {\"pass\":false,\"error\":\"java.lang.AssertionError: installer permission available\",\"apkSha256\":\"ddfdde8e06b2df4498319d2c5726d6d50de703987a789daa93e74bc175f662a1\",\"checks\":[{\"name\":\"installer permission available\",\"pass\":false}]}"
+    }
+  ],
+  "plannedSteps": 3,
+  "completedSteps": 2,
+  "aborted": true,
+  "complete": false,
+  "topError": "",
+  "expectedSha": "ddfdde8e06b2df4498319d2c5726d6d50de703987a789daa93e74bc175f662a1",
+  "guestSha": "ddfdde8e06b2df4498319d2c5726d6d50de703987a789daa93e74bc175f662a1",
+  "shaMatch": true,
+  "expectedVersion": "6.25",
+  "guestVersion": "6.25",
+  "expectedVersionCode": 35,
+  "guestVersionCode": 35,
+  "pid": 4701,
+  "package": "com.carweb.tvb",
+  "apkPath": "\/data\/app\/~~drIjIc83uLONdQdFY6_rdA==\/com.carweb.tvb-qQ154BPaLtgRbXTkFdbsww==\/base.apk",
+  "sha256": "ddfdde8e06b2df4498319d2c5726d6d50de703987a789daa93e74bc175f662a1"
+}

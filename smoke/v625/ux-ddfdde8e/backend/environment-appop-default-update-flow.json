@@ -1,0 +1,11 @@
+{
+  "pass": false,
+  "error": "java.lang.AssertionError: installer permission available",
+  "apkSha256": "ddfdde8e06b2df4498319d2c5726d6d50de703987a789daa93e74bc175f662a1",
+  "checks": [
+    {
+      "name": "installer permission available",
+      "pass": false
+    }
+  ]
+}

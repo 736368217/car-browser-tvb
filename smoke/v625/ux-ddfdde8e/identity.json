@@ -1,0 +1,50 @@
+{
+  "package": "com.carweb.tvb",
+  "versionName": "6.25",
+  "versionCode": 35,
+  "apk": "dist/car-browser-6.25.apk",
+  "apkSize": 780134,
+  "apkSha256": "ddfdde8e06b2df4498319d2c5726d6d50de703987a789daa93e74bc175f662a1",
+  "guestSha256": "ddfdde8e06b2df4498319d2c5726d6d50de703987a789daa93e74bc175f662a1",
+  "guestVersion": "6.25",
+  "guestVersionCode": 35,
+  "display": {
+    "base": "2880x1620 160dpi noscale",
+    "current": "2880x1620 app=2880x1620",
+    "configuration": "w2880dp h1620dp 160dpi land",
+    "source": "vm0 guest dumpsys window displays"
+  },
+  "animation": {
+    "enabled": {
+      "window": 1.0,
+      "transition": 1.0,
+      "animator": 1.0
+    },
+    "disabled": {
+      "window": 0.0,
+      "transition": 0.0,
+      "animator": 0.0
+    },
+    "restored": {
+      "window": 0.5,
+      "transition": 0.5,
+      "animator": 0.5
+    }
+  },
+  "audio": {
+    "hostMutePolicy": "blocked by hawchou.mumu-player policy",
+    "guestMusic": 5,
+    "guestRing": 5,
+    "guestSoundEffects": 0,
+    "passed": false
+  },
+  "device": {
+    "managerVersion": "6.8.7.0",
+    "android": "15/API 35",
+    "vmIndex": "0"
+  },
+  "release": {
+    "published": false,
+    "reason": "new SHA awaits release gate; audio mute policy blocked"
+  }
+}

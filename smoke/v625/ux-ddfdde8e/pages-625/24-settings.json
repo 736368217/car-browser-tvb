@@ -1,0 +1,1487 @@
+{
+  "nodes": [
+    {
+      "class": "android.widget.FrameLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        0,
+        0,
+        2880,
+        1620
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        0,
+        0,
+        2880,
+        1620
+      ]
+    },
+    {
+      "class": "android.widget.FrameLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        0,
+        0,
+        2880,
+        1620
+      ]
+    },
+    {
+      "class": "android.widget.FrameLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        0,
+        0,
+        2880,
+        1620
+      ]
+    },
+    {
+      "class": "android.widget.FrameLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        0,
+        0,
+        2880,
+        1620
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        0,
+        0,
+        2880,
+        1620
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        0,
+        0,
+        2880,
+        156
+      ]
+    },
+    {
+      "desc": "返回",
+      "class": "android.widget.ImageView",
+      "package": "com.carweb.tvb",
+      "clickable": true,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        0,
+        352,
+        156
+      ]
+    },
+    {
+      "text": "设置",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        352,
+        0,
+        2664,
+        156
+      ]
+    },
+    {
+      "class": "android.widget.ScrollView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        0,
+        156,
+        2880,
+        1620
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        0,
+        156,
+        2880,
+        1620
+      ]
+    },
+    {
+      "text": "浏览",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        185,
+        2664,
+        268
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        268,
+        2664,
+        421
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": true,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        268,
+        2664,
+        420
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        239,
+        288,
+        2422,
+        400
+      ]
+    },
+    {
+      "text": "搜索引擎",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        239,
+        288,
+        2422,
+        344
+      ]
+    },
+    {
+      "text": "百度",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        239,
+        344,
+        2422,
+        400
+      ]
+    },
+    {
+      "desc": "打开：搜索引擎",
+      "class": "android.widget.ImageView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        2422,
+        292,
+        2652,
+        396
+      ]
+    },
+    {
+      "class": "android.view.View",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        420,
+        2664,
+        421
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        421,
+        2664,
+        574
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": true,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        421,
+        2664,
+        573
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        239,
+        441,
+        2422,
+        553
+      ]
+    },
+    {
+      "text": "网页版本",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        239,
+        441,
+        2422,
+        497
+      ]
+    },
+    {
+      "text": "桌面版",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        239,
+        497,
+        2422,
+        553
+      ]
+    },
+    {
+      "text": "切换",
+      "desc": "切换",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        2422,
+        445,
+        2652,
+        549
+      ]
+    },
+    {
+      "class": "android.view.View",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        573,
+        2664,
+        574
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        574,
+        2664,
+        759
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": true,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        574,
+        2664,
+        758
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        239,
+        612,
+        2436,
+        719
+      ]
+    },
+    {
+      "text": "边缘滑动与下拉手势",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        239,
+        612,
+        2436,
+        666
+      ]
+    },
+    {
+      "text": "左右边缘滑动后退\/前进，顶部下拉刷新",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        239,
+        666,
+        2436,
+        719
+      ]
+    },
+    {
+      "desc": "边缘滑动与下拉手势",
+      "class": "android.widget.Switch",
+      "package": "com.carweb.tvb",
+      "clickable": true,
+      "checked": true,
+      "enabled": true,
+      "bounds": [
+        2436,
+        594,
+        2652,
+        738
+      ]
+    },
+    {
+      "class": "android.view.View",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        758,
+        2664,
+        759
+      ]
+    },
+    {
+      "text": "显示",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        759,
+        2664,
+        842
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        842,
+        2664,
+        1010
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        842,
+        2664,
+        1009
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        239,
+        872,
+        1616,
+        979
+      ]
+    },
+    {
+      "text": "网页字号",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        239,
+        872,
+        1616,
+        926
+      ]
+    },
+    {
+      "text": "调整外站正文字号倍率（不影响首屏）",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        239,
+        926,
+        1616,
+        979
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        1616,
+        862,
+        2652,
+        989
+      ]
+    },
+    {
+      "text": "85%",
+      "desc": "网页字号 85%",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": true,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        1616,
+        862,
+        1812,
+        989
+      ]
+    },
+    {
+      "text": "100%",
+      "desc": "网页字号 100%",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": true,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        1826,
+        862,
+        2022,
+        989
+      ]
+    },
+    {
+      "text": "115%",
+      "desc": "网页字号 115%",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": true,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        2036,
+        862,
+        2232,
+        989
+      ]
+    },
+    {
+      "text": "130%",
+      "desc": "网页字号 130%",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": true,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        2246,
+        862,
+        2442,
+        989
+      ]
+    },
+    {
+      "text": "150%",
+      "desc": "网页字号 150%",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": true,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        2456,
+        862,
+        2652,
+        989
+      ]
+    },
+    {
+      "class": "android.view.View",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        1009,
+        2664,
+        1010
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        1010,
+        2664,
+        1195
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": true,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        1010,
+        2664,
+        1194
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        239,
+        1048,
+        2436,
+        1155
+      ]
+    },
+    {
+      "text": "多标签顶栏",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        239,
+        1048,
+        2436,
+        1102
+      ]
+    },
+    {
+      "text": "打开多个标签时在工具条下方显示切换条",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        239,
+        1102,
+        2436,
+        1155
+      ]
+    },
+    {
+      "desc": "多标签顶栏",
+      "class": "android.widget.Switch",
+      "package": "com.carweb.tvb",
+      "clickable": true,
+      "checked": true,
+      "enabled": true,
+      "bounds": [
+        2436,
+        1030,
+        2652,
+        1174
+      ]
+    },
+    {
+      "class": "android.view.View",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        1194,
+        2664,
+        1195
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        1195,
+        2664,
+        1380
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": true,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        1195,
+        2664,
+        1379
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        239,
+        1233,
+        2436,
+        1340
+      ]
+    },
+    {
+      "text": "夜间模式",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        239,
+        1233,
+        2436,
+        1287
+      ]
+    },
+    {
+      "text": "对网页套用深色配色",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        239,
+        1287,
+        2436,
+        1340
+      ]
+    },
+    {
+      "desc": "夜间模式",
+      "class": "android.widget.Switch",
+      "package": "com.carweb.tvb",
+      "clickable": true,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        2436,
+        1215,
+        2652,
+        1359
+      ]
+    },
+    {
+      "class": "android.view.View",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        1379,
+        2664,
+        1380
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        1380,
+        2664,
+        1565
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": true,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        1380,
+        2664,
+        1564
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        239,
+        1418,
+        2436,
+        1525
+      ]
+    },
+    {
+      "text": "无图模式",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        239,
+        1418,
+        2436,
+        1472
+      ]
+    },
+    {
+      "text": "减少网页图片流量",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        239,
+        1472,
+        2436,
+        1525
+      ]
+    },
+    {
+      "desc": "无图模式",
+      "class": "android.widget.Switch",
+      "package": "com.carweb.tvb",
+      "clickable": true,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        2436,
+        1400,
+        2652,
+        1544
+      ]
+    },
+    {
+      "class": "android.view.View",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        1564,
+        2664,
+        1565
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        1565,
+        2664,
+        1620
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": true,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        216,
+        1565,
+        2664,
+        1620
+      ]
+    },
+    {
+      "class": "android.widget.LinearLayout",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        239,
+        1603,
+        2436,
+        1620
+      ]
+    },
+    {
+      "text": "广告过滤",
+      "class": "android.widget.TextView",
+      "package": "com.carweb.tvb",
+      "clickable": false,
+      "checked": false,
+      "enabled": true,
+      "bounds": [
+        239,
+        1603,
+        2436,
+        1620
+      ]
+    },
+    {
+      "desc": "广告过滤",
+      "class": "android.widget.Switch",
+      "package": "com.carweb.tvb",
+      "clickable": true,
+      "checked": true,
+      "enabled": true,
+      "bounds": [
+        2436,
+        1585,
+        2652,
+        1620
+      ]
+    }
+  ],
+  "nativeViews": [
+    {
+      "text": "设置",
+      "textPx": 44,
+      "color": "#FFE8EDF2",
+      "bounds": [
+        352,
+        0,
+        2664,
+        156
+      ]
+    },
+    {
+      "text": "浏览",
+      "textPx": 28,
+      "color": "#FF8A98A8",
+      "bounds": [
+        216,
+        185,
+        2664,
+        268
+      ]
+    },
+    {
+      "text": "搜索引擎",
+      "textPx": 38,
+      "color": "#FFE6E9F0",
+      "bounds": [
+        239,
+        288,
+        2422,
+        344
+      ]
+    },
+    {
+      "text": "百度",
+      "textPx": 30,
+      "color": "#FF98A5B3",
+      "bounds": [
+        239,
+        344,
+        2422,
+        400
+      ]
+    },
+    {
+      "text": "网页版本",
+      "textPx": 38,
+      "color": "#FFE6E9F0",
+      "bounds": [
+        239,
+        441,
+        2422,
+        497
+      ]
+    },
+    {
+      "text": "桌面版",
+      "textPx": 30,
+      "color": "#FF98A5B3",
+      "bounds": [
+        239,
+        497,
+        2422,
+        553
+      ]
+    },
+    {
+      "text": "切换",
+      "textPx": 32,
+      "color": "#FF8EC5FF",
+      "bounds": [
+        2422,
+        445,
+        2652,
+        549
+      ]
+    },
+    {
+      "text": "边缘滑动与下拉手势",
+      "textPx": 37,
+      "color": "#FFE6E9F0",
+      "bounds": [
+        239,
+        612,
+        2436,
+        666
+      ]
+    },
+    {
+      "text": "左右边缘滑动后退\/前进，顶部下拉刷新",
+      "textPx": 30,
+      "color": "#FF98A5B3",
+      "bounds": [
+        239,
+        666,
+        2436,
+        719
+      ]
+    },
+    {
+      "text": "",
+      "textPx": 14,
+      "color": "#FFFFFFFF",
+      "bounds": [
+        2436,
+        594,
+        2652,
+        738
+      ]
+    },
+    {
+      "text": "显示",
+      "textPx": 28,
+      "color": "#FF8A98A8",
+      "bounds": [
+        216,
+        759,
+        2664,
+        842
+      ]
+    },
+    {
+      "text": "网页字号",
+      "textPx": 37,
+      "color": "#FFE6E9F0",
+      "bounds": [
+        239,
+        872,
+        1616,
+        926
+      ]
+    },
+    {
+      "text": "调整外站正文字号倍率（不影响首屏）",
+      "textPx": 30,
+      "color": "#FF98A5B3",
+      "bounds": [
+        239,
+        926,
+        1616,
+        979
+      ]
+    },
+    {
+      "text": "85%",
+      "textPx": 30,
+      "color": "#FFAFBAC5",
+      "bounds": [
+        1616,
+        862,
+        1812,
+        989
+      ]
+    },
+    {
+      "text": "100%",
+      "textPx": 30,
+      "color": "#FFC6E6CC",
+      "bounds": [
+        1826,
+        862,
+        2022,
+        989
+      ]
+    },
+    {
+      "text": "115%",
+      "textPx": 30,
+      "color": "#FFAFBAC5",
+      "bounds": [
+        2036,
+        862,
+        2232,
+        989
+      ]
+    },
+    {
+      "text": "130%",
+      "textPx": 30,
+      "color": "#FFAFBAC5",
+      "bounds": [
+        2246,
+        862,
+        2442,
+        989
+      ]
+    },
+    {
+      "text": "150%",
+      "textPx": 30,
+      "color": "#FFAFBAC5",
+      "bounds": [
+        2456,
+        862,
+        2652,
+        989
+      ]
+    },
+    {
+      "text": "多标签顶栏",
+      "textPx": 37,
+      "color": "#FFE6E9F0",
+      "bounds": [
+        239,
+        1048,
+        2436,
+        1102
+      ]
+    },
+    {
+      "text": "打开多个标签时在工具条下方显示切换条",
+      "textPx": 30,
+      "color": "#FF98A5B3",
+      "bounds": [
+        239,
+        1102,
+        2436,
+        1155
+      ]
+    },
+    {
+      "text": "",
+      "textPx": 14,
+      "color": "#FFFFFFFF",
+      "bounds": [
+        2436,
+        1030,
+        2652,
+        1174
+      ]
+    },
+    {
+      "text": "夜间模式",
+      "textPx": 37,
+      "color": "#FFE6E9F0",
+      "bounds": [
+        239,
+        1233,
+        2436,
+        1287
+      ]
+    },
+    {
+      "text": "对网页套用深色配色",
+      "textPx": 30,
+      "color": "#FF98A5B3",
+      "bounds": [
+        239,
+        1287,
+        2436,
+        1340
+      ]
+    },
+    {
+      "text": "",
+      "textPx": 14,
+      "color": "#FFFFFFFF",
+      "bounds": [
+        2436,
+        1215,
+        2652,
+        1359
+      ]
+    },
+    {
+      "text": "无图模式",
+      "textPx": 37,
+      "color": "#FFE6E9F0",
+      "bounds": [
+        239,
+        1418,
+        2436,
+        1472
+      ]
+    },
+    {
+      "text": "减少网页图片流量",
+      "textPx": 30,
+      "color": "#FF98A5B3",
+      "bounds": [
+        239,
+        1472,
+        2436,
+        1525
+      ]
+    },
+    {
+      "text": "",
+      "textPx": 14,
+      "color": "#FFFFFFFF",
+      "bounds": [
+        2436,
+        1400,
+        2652,
+        1544
+      ]
+    },
+    {
+      "text": "广告过滤",
+      "textPx": 37,
+      "color": "#FFE6E9F0",
+      "bounds": [
+        239,
+        1603,
+        2436,
+        1657
+      ]
+    },
+    {
+      "text": "0 个请求已拦截",
+      "textPx": 30,
+      "color": "#FF98A5B3",
+      "bounds": [
+        239,
+        1657,
+        2436,
+        1710
+      ]
+    },
+    {
+      "text": "",
+      "textPx": 14,
+      "color": "#FFFFFFFF",
+      "bounds": [
+        2436,
+        1585,
+        2652,
+        1729
+      ]
+    },
+    {
+      "text": "下载目录",
+      "textPx": 38,
+      "color": "#FFE6E9F0",
+      "bounds": [
+        239,
+        1770,
+        2422,
+        1826
+      ]
+    },
+    {
+      "text": "系统下载目录",
+      "textPx": 30,
+      "color": "#FF98A5B3",
+      "bounds": [
+        239,
+        1826,
+        2422,
+        1882
+      ]
+    },
+    {
+      "text": "更改",
+      "textPx": 32,
+      "color": "#FF8EC5FF",
+      "bounds": [
+        2422,
+        1774,
+        2652,
+        1878
+      ]
+    },
+    {
+      "text": "数据",
+      "textPx": 28,
+      "color": "#FF8A98A8",
+      "bounds": [
+        216,
+        1903,
+        2664,
+        1986
+      ]
+    },
+    {
+      "text": "清除缓存",
+      "textPx": 38,
+      "color": "#FFE6E9F0",
+      "bounds": [
+        239,
+        2006,
+        2422,
+        2062
+      ]
+    },
+    {
+      "text": "4.2 MB",
+      "textPx": 30,
+      "color": "#FF98A5B3",
+      "bounds": [
+        239,
+        2062,
+        2422,
+        2115
+      ]
+    },
+    {
+      "text": "清除",
+      "textPx": 32,
+      "color": "#FF8EC5FF",
+      "bounds": [
+        2422,
+        2008,
+        2652,
+        2112
+      ]
+    },
+    {
+      "text": "清除浏览数据",
+      "textPx": 38,
+      "color": "#FFE6E9F0",
+      "bounds": [
+        239,
+        2156,
+        2422,
+        2212
+      ]
+    },
+    {
+      "text": "历史 · Cookie · 缓存",
+      "textPx": 30,
+      "color": "#FF98A5B3",
+      "bounds": [
+        239,
+        2212,
+        2422,
+        2268
+      ]
+    },
+    {
+      "text": "清除",
+      "textPx": 32,
+      "color": "#FFE07070",
+      "bounds": [
+        2422,
+        2160,
+        2652,
+        2264
+      ]
+    },
+    {
+      "text": "更新与关于",
+      "textPx": 28,
+      "color": "#FF8A98A8",
+      "bounds": [
+        216,
+        2289,
+        2664,
+        2372
+      ]
+    },
+    {
+      "text": "检查更新",
+      "textPx": 38,
+      "color": "#FFE6E9F0",
+      "bounds": [
+        239,
+        2392,
+        2422,
+        2448
+      ]
+    },
+    {
+      "text": "R2 发布通道 · 自动下载并校验",
+      "textPx": 30,
+      "color": "#FF98A5B3",
+      "bounds": [
+        239,
+        2448,
+        2422,
+        2504
+      ]
+    },
+    {
+      "text": "检查",
+      "textPx": 32,
+      "color": "#FF8EC5FF",
+      "bounds": [
+        2422,
+        2396,
+        2652,
+        2500
+      ]
+    },
+    {
+      "text": "关于车览浏览器",
+      "textPx": 38,
+      "color": "#FFE6E9F0",
+      "bounds": [
+        239,
+        2545,
+        2422,
+        2601
+      ]
+    },
+    {
+      "text": "版本 6.25",
+      "textPx": 30,
+      "color": "#FF98A5B3",
+      "bounds": [
+        239,
+        2601,
+        2422,
+        2657
+      ]
+    }
+  ],
+  "width": 2880,
+  "height": 1620
+}

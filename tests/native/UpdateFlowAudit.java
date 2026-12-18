@@ -32,6 +32,9 @@ public final class UpdateFlowAudit {
     public static JSONObject run(Instrumentation i,Activity a,File out)throws Exception {
         JSONArray checks=new JSONArray();JSONObject result=new JSONObject();DownloadManager dm=(DownloadManager)a.getSystemService(Context.DOWNLOAD_SERVICE);
         File installed=new File(a.getApplicationInfo().sourceDir);String expected=hash(installed);long size=installed.length();
+        android.content.pm.PackageInfo packageInfo=a.getPackageManager().getPackageArchiveInfo(installed.getAbsolutePath(),0);
+        String versionName=packageInfo==null?"":packageInfo.versionName;
+        int versionCode=packageInfo==null?0:(int)(android.os.Build.VERSION.SDK_INT>=28?packageInfo.getLongVersionCode():packageInfo.versionCode);
         java.net.ServerSocket server=new java.net.ServerSocket(0,8,java.net.InetAddress.getByName("127.0.0.1"));
         Thread http=new Thread(()->{
             while(!server.isClosed())try(java.net.Socket socket=server.accept()){
@@ -45,7 +48,7 @@ public final class UpdateFlowAudit {
         try {
             check(checks,"installer permission available",a.getPackageManager().canRequestPackageInstalls());
             for(String mode:new String[]{"digest","size","valid"}){
-                String name="audit620-update-"+mode+"-"+System.currentTimeMillis()+".apk";
+                String name="audit-update-"+mode+"-"+System.currentTimeMillis()+".apk";
                 dest=new File(a.getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS),name);
                 DownloadManager.Request req=new DownloadManager.Request(Uri.parse("http://127.0.0.1:"+server.getLocalPort()+"/update.apk"));
                 req.setDestinationInExternalFilesDir(a,android.os.Environment.DIRECTORY_DOWNLOADS,name);req.setNotificationVisibility(0);
@@ -56,8 +59,11 @@ public final class UpdateFlowAudit {
                 result.put(mode+"Download",diagnostic);
                 check(checks,mode+" real download completed",status==DownloadManager.STATUS_SUCCESSFUL&&dest.isFile());
                 check(checks,mode+" downloaded APK byte identity",dest.length()==size&&expected.equals(hash(dest)));
-                field(a,"pendingDownloadId").setLong(a,id);field(a,"pendingSha").set(a,"digest".equals(mode)?"0".repeat(64):expected);
-                field(a,"pendingSize").setLong(a,"size".equals(mode)?size+1:size);field(a,"pendingVersion").set(a,"6.20");
+                field(a,"pendingDownloadId").setLong(a,id);
+                field(a,"pendingSha").set(a,"digest".equals(mode)?"0".repeat(64):expected);
+                field(a,"pendingSize").setLong(a,"size".equals(mode)?size+1:size);
+                field(a,"pendingVersion").set(a,versionName);
+                field(a,"pendingVersionCode").setInt(a,versionCode);
                 main(i,a,"finishUpdateDownload",new Class[]{long.class},id);
                 String state=(String)field(a,"updateStatusText").get(a);
                 if(!"valid".equals(mode)){

@@ -172,7 +172,8 @@ public final class DownloadCenter {
         String name=t.name==null?"":t.name;
         if(!name.isEmpty())for(File root:privateRoots()){
             File candidate=new File(root,name);
-            if(candidate.isFile()&&(t.done<=0||candidate.length()==t.done)){
+            if(isPrivateFile(candidate) && candidate.isFile()
+                    && (t.done<=0||candidate.length()==t.done)){
                 String path=candidate.getAbsolutePath();
                 synchronized(tasks){if(byId(t.id)==t&&!path.equals(t.uri)){t.uri=path;save();}}
                 return candidate;
@@ -216,6 +217,13 @@ public final class DownloadCenter {
         synchronized(tasks){
             previous=t.status;
             File privateFile=t.dest==DEST_PRIVATE?privateFile(t):null;
+            if (t.dest == DEST_PRIVATE && !t.uri.isEmpty() && privateFile == null) {
+                t.status = previous;
+                t.error = "下载记录路径无效，请重试下载";
+                save();
+                notifyChanged();
+                return;
+            }
             uri=privateFile==null?(t.uri==null?"":t.uri):privateFile.getAbsolutePath();
             t.status=ST_DELETING;save();
         }notifyChanged();
@@ -230,7 +238,12 @@ public final class DownloadCenter {
             if(dest==DEST_PRIVATE){File f=new File(value);return !f.exists()||f.delete();}
             Uri uri=Uri.parse(value);
             if(dest==DEST_TREE)return DocumentsContract.deleteDocument(app.getContentResolver(),uri);
-            app.getContentResolver().delete(uri,null,null);return true;
+            int deleted=app.getContentResolver().delete(uri,null,null);
+            if(deleted>0)return true;
+            // Some providers return 0 when the row is already gone; only treat that as
+            // success after proving the URI is no longer readable.  A readable file
+            // must keep its task record so the user can retry deletion.
+            return !canRead(uri);
         }catch(Throwable ignored){return false;}
     }
     private void start(Task t){
@@ -440,7 +453,11 @@ public final class DownloadCenter {
             JSONObject o=arr.getJSONObject(i);Task t=new Task();t.id=o.optString("id");if(t.id.isEmpty())continue;
             t.url=o.optString("url");t.name=o.optString("name","download");t.mime=mimeFor(t.name,o.optString("mime"));t.userAgent=o.optString("ua","");
             t.dest=o.optInt("dest",DEST_PRIVATE);t.tree=o.optString("tree",t.dest==DEST_TREE?treeUri():"");t.status=o.optInt("status",ST_FAILED);
-            t.done=o.optLong("done");t.total=o.optLong("total",-1);t.error=o.optString("error");t.uri=o.optString("uri");t.createdAt=o.optLong("at");tasks.add(t);
+            t.done=o.optLong("done");t.total=o.optLong("total",-1);t.error=o.optString("error");t.uri=o.optString("uri");t.createdAt=o.optLong("at");
+            if(t.dest==DEST_PRIVATE && !t.uri.isEmpty() && !isPrivateFile(new File(t.uri))){
+                t.uri="";t.status=ST_FAILED;t.error="下载记录路径无效，请重试下载";
+            }
+            tasks.add(t);
         }}catch(Throwable ignored){}
     }
     private void save(){

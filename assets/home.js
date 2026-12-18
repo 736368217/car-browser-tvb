@@ -470,13 +470,35 @@
     }
 
     function currentOrder() {
-      var out = [];
+      // 折叠时 DOM 只包含前 12 个可见收藏；不能把它直接当成完整列表。
+      // 只重排这些可见项，隐藏项继续占据原来的位置并完整保留下来。
+      var visible = [];
+      var counts = {};
       var nodes = el.parentNode ? el.parentNode.querySelectorAll('.site') : [];
       for (var i = 0; i < nodes.length; i++) {
         if (nodes[i].dataset.kind === 'fav' && nodes[i].dataset.url) {
-          out.push(nodes[i].dataset.url);
+          var url = normalize(nodes[i].dataset.url);
+          if (!url) continue;
+          visible.push(url);
+          counts[url] = (counts[url] || 0) + 1;
         }
       }
+      if (!visible.length) return S.favorites.slice();
+
+      var out = [];
+      var next = 0;
+      var full = S.favorites.slice();
+      for (var j = 0; j < full.length; j++) {
+        var key = normalize(full[j]);
+        if (counts[key] > 0) {
+          out.push(visible[next++]);
+          counts[key]--;
+        } else {
+          out.push(full[j]);
+        }
+      }
+      // 状态若在拖拽期间被原生更新，也不要丢掉当前 DOM 中的收藏。
+      while (next < visible.length) out.push(visible[next++]);
       return out;
     }
 

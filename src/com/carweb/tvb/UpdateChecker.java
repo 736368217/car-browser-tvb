@@ -49,17 +49,20 @@ public final class UpdateChecker {
         public final String apkName;
         public final String apkUrl;
         public final long size;
-        /** 小写十六进制；API 没给就是空串（此时只校验大小）。 */
+        /** Manifest versionCode when the source provides it; zero means unknown fallback metadata. */
+        public final int versionCode;
+        /** Lowercase SHA-256; a missing digest means automatic installation is disabled. */
         public final String sha256;
         public final String notes;
 
         Result(String tag, String versionName, String apkName, String apkUrl,
-               long size, String sha256, String notes) {
+               long size, int versionCode, String sha256, String notes) {
             this.tag = tag;
             this.versionName = versionName;
             this.apkName = apkName;
             this.apkUrl = apkUrl;
             this.size = size;
+            this.versionCode = versionCode;
             this.sha256 = sha256;
             this.notes = notes;
         }
@@ -134,13 +137,17 @@ public final class UpdateChecker {
             String apkUrl = "";
             long size = 0L;
             String sha = "";
+            String expectedName = "car-browser-" + version + ".apk";
+            String legacyName = SOFTWARE + "-" + version + ".apk";
             for (int i = 0; i < assets.length(); i++) {
                 JSONObject a = assets.optJSONObject(i);
                 if (a == null) continue;
                 String name = a.optString("name", "");
-                if (!name.toLowerCase(Locale.US).endsWith(".apk")) continue;
+                if (!expectedName.equals(name) && !legacyName.equals(name)) continue;
+                String candidateUrl = a.optString("browser_download_url", "");
+                if (!isAllowedDownloadUrl(candidateUrl)) continue;
                 apkName = name;
-                apkUrl = a.optString("browser_download_url", "");
+                apkUrl = candidateUrl;
                 size = a.optLong("size", 0L);
                 String digest = a.optString("digest", "");
                 if (digest.toLowerCase(Locale.US).startsWith("sha256:")) {
@@ -148,10 +155,10 @@ public final class UpdateChecker {
                 }
                 break;
             }
-            if (apkName.isEmpty() || !isAllowedDownloadUrl(apkUrl)) {
-                throw new IllegalStateException("Release 里没有可用的 APK");
+            if (apkName.isEmpty()) {
+                throw new IllegalStateException("Release 里没有与版本匹配的 APK");
             }
-            return new Result(tag, version, apkName, apkUrl, size, sha, notes);
+            return new Result(tag, version, apkName, apkUrl, size, 0, sha, notes);
         } finally {
             if (conn != null) conn.disconnect();
         }
@@ -202,34 +209,42 @@ public final class UpdateChecker {
 
     /** Validate the same manifest contract for network responses and native acceptance. */
     static Result parseManifest(String body) throws Exception {
-            JSONObject o = new JSONObject(body != null && body.startsWith("\uFEFF") ? body.substring(1) : body);
-            String version = o.optString("version", "").trim();
-            if (!version.matches("[0-9]+(?:\\.[0-9]+){0,3}"))
-                throw new IllegalStateException("清单版本格式无效");
-            String apk = o.optString("apk", "").trim();
-            if (!apk.matches("car-browser/[A-Za-z0-9][A-Za-z0-9._-]*\\.apk"))
-                throw new IllegalStateException("清单 APK 路径无效");
-            String url = CDN_BASE + "/" + apk;
-            if (!isAllowedDownloadUrl(url)) throw new IllegalStateException("清单下载地址不可信");
-            URL parsedUrl = new URL(url);
-            if (!"dl.736.de5.net".equalsIgnoreCase(parsedUrl.getHost())
-                    || parsedUrl.getQuery() != null || parsedUrl.getRef() != null)
-                throw new IllegalStateException("清单下载地址无效");
-            String name = parsedUrl.getPath().substring(parsedUrl.getPath().lastIndexOf('/') + 1);
-            long size = o.optLong("size", 0L);
-            if (size <= 0) throw new IllegalStateException("清单缺少有效文件大小");
-            String sha = o.optString("sha256", "").trim().toLowerCase(Locale.US);
-            if (!sha.matches("[0-9a-f]{64}")) throw new IllegalStateException("清单缺少有效 sha256");
-            return new Result("v" + version, version, name, url, size, sha, o.optString("notes", ""));
+        JSONObject o = new JSONObject(body != null && body.startsWith("\uFEFF") ? body.substring(1) : body);
+        String version = o.optString("version", "").trim();
+        if (!version.matches("[0-9]+(?:\\.[0-9]+){0,3}")) {
+            throw new IllegalStateException("清单版本格式无效");
+        }
+        String apk = o.optString("apk", "").trim();
+        if (!apk.matches("car-browser/[A-Za-z0-9][A-Za-z0-9._-]*\\.apk")) {
+            throw new IllegalStateException("清单 APK 路径无效");
+        }
+        String url = CDN_BASE + "/" + apk;
+        if (!isAllowedDownloadUrl(url)) throw new IllegalStateException("清单下载地址不可信");
+        URL parsedUrl = new URL(url);
+        if (!"dl.736.de5.net".equalsIgnoreCase(parsedUrl.getHost())
+                || parsedUrl.getQuery() != null || parsedUrl.getRef() != null) {
+            throw new IllegalStateException("清单下载地址无效");
+        }
+        String name = parsedUrl.getPath().substring(parsedUrl.getPath().lastIndexOf('/') + 1);
+        long size = o.optLong("size", 0L);
+        if (size <= 0) throw new IllegalStateException("清单缺少有效文件大小");
+        String sha = o.optString("sha256", "").trim().toLowerCase(Locale.US);
+        if (!sha.matches("[0-9a-f]{64}")) throw new IllegalStateException("清单缺少有效 sha256");
+        int versionCode = o.optInt("versionCode", 0);
+        if (versionCode <= 0) throw new IllegalStateException("清单缺少有效 versionCode");
+        return new Result("v" + version, version, name, url, size, versionCode, sha,
+                o.optString("notes", ""));
     }
     /** Shared package integrity gate used by the update worker and native tests. */
     public static boolean verifyDownloadedArtifact(long expectedSize, String expectedSha,
                                                    long actualSize, String actualSha) {
         if (actualSha == null) return false;
-        if (expectedSize > 0 && actualSize != expectedSize) return false;
         String expected = expectedSha == null ? "" : expectedSha.trim().toLowerCase(Locale.US);
         String actual = actualSha.trim().toLowerCase(Locale.US);
-        if (expected.isEmpty()) return true;
+        if (actual.isEmpty()) return false;
+        if (expectedSize <= 0 && expected.isEmpty()) return false;
+        if (expectedSize > 0 && actualSize != expectedSize) return false;
+        if (expected.isEmpty()) return false;
         return expected.matches("[0-9a-f]{64}") && actual.matches("[0-9a-f]{64}")
                 && expected.equals(actual);
     }
@@ -303,7 +318,7 @@ public final class UpdateChecker {
             if (name.isEmpty()) {
                 throw new IllegalStateException("Release 里没有 " + candidates[0]);
             }
-            return new Result(tag, version, name, assetUrl, size, "", "");
+            return new Result(tag, version, name, assetUrl, size, 0, "", "");
         } finally {
             if (conn != null) conn.disconnect();
         }

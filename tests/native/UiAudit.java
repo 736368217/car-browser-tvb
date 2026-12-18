@@ -28,6 +28,17 @@ public final class UiAudit extends Instrumentation {
     private File out;
     private final JSONArray results = new JSONArray();
     private int failures;
+    private int plannedSteps;
+    private int completedSteps;
+    private boolean aborted;
+    private String topError = "";
+    private String expectedSha = "";
+    private String guestSha = "";
+    private String expectedVersion = "";
+    private String guestVersion = "";
+    private int expectedVersionCode;
+    private long guestVersionCode;
+    private boolean shaMatch;
 
     @Override public void onCreate(Bundle arguments) { args = arguments; start(); }
     @Override public void onStart() {
@@ -42,6 +53,12 @@ public final class UiAudit extends Instrumentation {
             SystemClock.sleep(2500);
             String planPath = args.getString("plan");
             JSONArray plan = new JSONArray(new String(Files.readAllBytes(new File(planPath).toPath()), StandardCharsets.UTF_8));
+            plannedSteps = plan.length();
+            expectedSha = args.getString("expected_sha256", "").trim().toLowerCase(java.util.Locale.US);
+            expectedVersion = args.getString("expected_version_name", "").trim();
+            try { expectedVersionCode = Integer.parseInt(args.getString("expected_version_code", "0")); }
+            catch (NumberFormatException ignored) { expectedVersionCode = 0; }
+            verifyTargetIdentity();
             for (int i=0; i<plan.length(); i++) {
                 JSONObject step=plan.getJSONObject(i);
                 String name=String.format(java.util.Locale.US,"%02d-%s",i,step.optString("name","step"));
@@ -69,17 +86,23 @@ public final class UiAudit extends Instrumentation {
                     }
                     row.put("pass",true);
                 } catch(Throwable e) { failures++; row.put("pass",false); row.put("error",e.toString()); }
-                results.put(row); write(new File(out,"result.json"),summary());
+                results.put(row); completedSteps++; write(new File(out,"result.json"),summary());
                 Bundle progress=new Bundle(); progress.putString("step",name); progress.putBoolean("pass",row.optBoolean("pass")); sendStatus(0,progress);
-                if(!row.optBoolean("pass") && step.optBoolean("stopOnFailure",true)) break;
+                if(!row.optBoolean("pass") && step.optBoolean("stopOnFailure",true)) { aborted = true; break; }
             }
             result.putInt("failed",failures); result.putString("output",out.getAbsolutePath());
-        } catch(Throwable e) { failures++; result.putString("error",e.toString()); }
+        } catch(Throwable e) { failures++; topError = e.toString(); aborted = true; result.putString("error",topError); }
         try { if(out!=null) write(new File(out,"result.json"),summary()); } catch(Throwable ignored) {}
         result.putInt("failed",failures); finish(failures==0?Activity.RESULT_OK:Activity.RESULT_CANCELED,result);
     }
     private JSONObject summary() throws Exception {
         JSONObject o=new JSONObject(); o.put("failed",failures); o.put("steps",results);
+        o.put("plannedSteps",plannedSteps); o.put("completedSteps",completedSteps);
+        o.put("aborted",aborted); o.put("complete",!aborted && completedSteps == plannedSteps);
+        o.put("topError",topError);
+        o.put("expectedSha",expectedSha); o.put("guestSha",guestSha); o.put("shaMatch",shaMatch);
+        o.put("expectedVersion",expectedVersion); o.put("guestVersion",guestVersion);
+        o.put("expectedVersionCode",expectedVersionCode); o.put("guestVersionCode",guestVersionCode);
         o.put("pid",android.os.Process.myPid()); o.put("package",getTargetContext().getPackageName());
         String source=getTargetContext().getApplicationInfo().sourceDir;
         o.put("apkPath",source);
@@ -88,6 +111,32 @@ public final class UiAudit extends Instrumentation {
         StringBuilder sha=new StringBuilder();for(byte b:md.digest())sha.append(String.format("%02x",b));o.put("sha256",sha.toString());
         return o;
     }
+
+    private void verifyTargetIdentity() throws Exception {
+        String source = getTargetContext().getApplicationInfo().sourceDir;
+        java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+        try (java.io.InputStream in = new java.io.FileInputStream(source)) {
+            byte[] b = new byte[32768]; int n;
+            while ((n = in.read(b)) != -1) md.update(b, 0, n);
+        }
+        StringBuilder hash = new StringBuilder();
+        for (byte b : md.digest()) hash.append(String.format(java.util.Locale.US, "%02x", b));
+        guestSha = hash.toString();
+        android.content.pm.PackageInfo info = getTargetContext().getPackageManager()
+                .getPackageInfo("com.carweb.tvb", 0);
+        guestVersion = info.versionName == null ? "" : info.versionName;
+        guestVersionCode = android.os.Build.VERSION.SDK_INT >= 28
+                ? info.getLongVersionCode() : info.versionCode;
+        shaMatch = !expectedSha.isEmpty() && expectedSha.equals(guestSha);
+        if (!shaMatch) throw new AssertionError("Installed APK SHA mismatch");
+        if (expectedVersion.isEmpty() || !expectedVersion.equals(guestVersion)) {
+            throw new AssertionError("Installed versionName mismatch");
+        }
+        if (expectedVersionCode <= 0 || expectedVersionCode != guestVersionCode) {
+            throw new AssertionError("Installed versionCode mismatch");
+        }
+    }
+
     private void act(JSONObject s) throws Exception {
         String op=s.optString("op","capture");
         if("capture".equals(op)) return;
@@ -182,8 +231,8 @@ public final class UiAudit extends Instrumentation {
         java.lang.reflect.Field pendingField=activity.getClass().getDeclaredField("pendingDownloadId"); pendingField.setAccessible(true);
         Object original=resultField.get(activity);
         Class<?> resultClass=Class.forName("com.carweb.tvb.UpdateChecker$Result",true,activity.getClassLoader());
-        java.lang.reflect.Constructor<?> ctor=resultClass.getDeclaredConstructor(String.class,String.class,String.class,String.class,long.class,String.class,String.class);
-        ctor.setAccessible(true); Object stale=ctor.newInstance("v6.19","6.19","car-browser-6.19.apk","https://dl.736.de5.net/car-browser/car-browser-6.19.apk",727668L,"","test");
+        java.lang.reflect.Constructor<?> ctor=resultClass.getDeclaredConstructor(String.class,String.class,String.class,String.class,long.class,int.class,String.class,String.class);
+        ctor.setAccessible(true); Object stale=ctor.newInstance("v6.19","6.19","car-browser-6.19.apk","https://dl.736.de5.net/car-browser/car-browser-6.19.apk",727668L,30,"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","test");
         resultField.set(activity,stale); long before=pendingField.getLong(activity); final Throwable[] error=new Throwable[1];
         runOnMainSync(()->{try{java.lang.reflect.Method method=activity.getClass().getDeclaredMethod("startUpdateDownload");method.setAccessible(true);method.invoke(activity);}catch(Throwable t){error[0]=t;}});
         long after=pendingField.getLong(activity); resultField.set(activity,original);

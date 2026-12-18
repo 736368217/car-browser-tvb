@@ -1,0 +1,50 @@
+{
+  "versionName": "6.25",
+  "versionCode": 35,
+  "apkSha256": "ddfdde8e06b2df4498319d2c5726d6d50de703987a789daa93e74bc175f662a1",
+  "apkSize": 780134,
+  "guestSha256": "ddfdde8e06b2df4498319d2c5726d6d50de703987a789daa93e74bc175f662a1",
+  "groups": {
+    "pages": {
+      "passed": 31,
+      "failed": 0,
+      "total": 31,
+      "complete": true,
+      "shaMatch": true
+    },
+    "motionEnabled": {
+      "passed": 1,
+      "failed": 0,
+      "total": 1,
+      "complete": true,
+      "shaMatch": true
+    },
+    "motionDisabled": {
+      "passed": 1,
+      "failed": 0,
+      "total": 1,
+      "complete": true,
+      "shaMatch": true
+    },
+    "backend": {
+      "pass": true,
+      "failed": 0,
+      "checks": 57
+    },
+    "updateFlow": {
+      "pass": true,
+      "failed": 0,
+      "checks": 14
+    },
+    "downgradeGuard": {
+      "pendingBefore": -1,
+      "pendingAfter": -1,
+      "error": "",
+      "pass": true
+    }
+  },
+  "environmentBlockers": [
+    "MuMu plugin policy refused host/guest audio mute; music and ring remained at 5"
+  ],
+  "releaseReady": false
+}

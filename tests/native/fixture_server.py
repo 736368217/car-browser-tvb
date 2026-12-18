@@ -8,7 +8,10 @@ class Handler(BaseHTTPRequestHandler):
   route=self.path.split('?')[0]
   if route=='/update.apk':
    import os, pathlib
-   apk=pathlib.Path(os.environ.get('CARWEB_AUDIT_APK', str(pathlib.Path(__file__).resolve().parents[2]/'dist'/'car-browser-6.20.apk')))
+   apk_env=os.environ.get('CARWEB_AUDIT_APK','').strip()
+   if not apk_env:
+    self.send_error(500,'CARWEB_AUDIT_APK is required');return
+   apk=pathlib.Path(apk_env)
    if not apk.is_file():self.send_error(404);return
    data=apk.read_bytes();self.send_response(200);self.send_header('Content-Type','application/vnd.android.package-archive');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data);return
   if route in ('/article','/page2'):
